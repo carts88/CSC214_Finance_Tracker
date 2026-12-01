@@ -5,7 +5,10 @@ import {
 	WRITE_ROLES,
 } from "#/database/accounts/queries.account-access";
 import { upsertUserExpense } from "#/database/expenses/queries.expenses";
-import { expenseValuesSchema } from "#/database/expenses/schemas.expenses";
+import {
+	expenseAssetSchema,
+	expenseValuesSchema,
+} from "#/database/expenses/schemas.expenses";
 import { getLoanPayments } from "#/database/loans/queries.loans";
 import { authMiddleware } from "#/lib/auth/middleware";
 import {
@@ -19,6 +22,11 @@ const addExpenseInput = expenseValuesSchema.extend({
 	accountId: z.uuid(),
 	/** Pass an existing expense's id to edit it instead of creating a new one. */
 	expenseId: z.uuid().optional(),
+	/**
+	 * Also records the purchase as an asset worth what was paid. Only for a
+	 * new one-off expense that isn't a loan payment.
+	 */
+	asset: expenseAssetSchema.nullish(),
 });
 
 export type AddExpenseInput = z.input<typeof addExpenseInput>;
@@ -30,6 +38,9 @@ export type AddExpenseInput = z.input<typeof addExpenseInput>;
  * A loan payment (`loanId` set) can be at most what's left on the loan on
  * its date. Once the loan is paid off, its repeating payments stop (see
  * planLoanPayments), including this one.
+ *
+ * With `asset`, a new asset is created in the same transaction, valued at
+ * the amount paid and acquired on the expense's date.
  */
 export const addExpenseFn = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
@@ -40,6 +51,17 @@ export const addExpenseFn = createServerFn({ method: "POST" })
 			accountId: data.accountId,
 			roles: WRITE_ROLES,
 		});
+
+		if (data.asset) {
+			if (data.expenseId) {
+				throw new Error("Only a new expense can be added as an asset");
+			}
+			if (data.frequency !== "never" || data.loanId) {
+				throw new Error(
+					"Only a one-off purchase that isn't a loan payment can be added as an asset",
+				);
+			}
+		}
 
 		// Known up front so the loan plan can refer to a new expense.
 		const id = data.expenseId ?? crypto.randomUUID();

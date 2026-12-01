@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { assetValuesSchema } from "#/database/assets/schemas.assets";
 import {
 	type Frequency,
 	recurrenceFields,
@@ -64,6 +65,19 @@ export const expenseValuesSchema = refineRecurrence(
 );
 
 export type ExpenseValues = z.input<typeof expenseValuesSchema>;
+
+/**
+ * Records a one-off purchase as an asset as well: the asset gets this name
+ * and category, the expense's amount as its value (what was paid), the
+ * expense's date as its acquired date, and the expense's description.
+ * The two are saved together but aren't linked afterwards.
+ */
+export const expenseAssetSchema = assetValuesSchema.pick({
+	name: true,
+	category: true,
+});
+
+export type ExpenseAsset = z.input<typeof expenseAssetSchema>;
 
 /**
  * The subscription form's fields. Saved as an expense with

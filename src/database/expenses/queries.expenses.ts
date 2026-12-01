@@ -140,6 +140,9 @@ export const getUserExpenses = async ({
  * @param endDate optional last date a repeating expense can occur on
  * @param loanId optional loan this expense pays toward
  * @param loanAdjustments changes to the loan's other payments
+ * @param asset optional name and category of an asset to create in the same
+ *   transaction, valued at `amount` and acquired on `occurredOn` (see
+ *   expenseAssetSchema). Only created if the expense was saved.
  * @returns the saved expense, or null if `expenseId` belongs to another
  *   account or `loanId` isn't a loan on this account
  */
@@ -154,10 +157,12 @@ export const upsertUserExpense = async ({
 	endDate = null,
 	loanId = null,
 	loanAdjustments,
+	asset,
 }: IExpenseAccount &
 	IExpenseValues & {
 		expenseId?: string;
 		loanAdjustments?: LoanPaymentAdjustments;
+		asset?: { name: string; category: string } | null;
 	}): Promise<ExpenseRow | null> => {
 	const sql = getSql();
 	const id = expenseId ?? crypto.randomUUID();
@@ -198,6 +203,17 @@ export const upsertUserExpense = async ({
 		upsert,
 		...(loanId && loanAdjustments
 			? loanAdjustmentStatements(accountId, loanId, loanAdjustments)
+			: []),
+		...(asset
+			? [
+					// Runs after the upsert, so it only inserts if the expense was saved.
+					sql`
+						INSERT INTO assets (account_id, name, category, description, value, acquired_on)
+						SELECT account_id, ${asset.name}, ${asset.category}, description, amount, occurred_on
+						FROM expenses
+						WHERE id = ${id}::uuid AND account_id = ${accountId}
+					`,
+				]
 			: []),
 		refreshLoansPaidOff(accountId),
 	])) as [ExpenseRow[], ...unknown[]];

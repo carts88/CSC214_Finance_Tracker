@@ -1,10 +1,13 @@
 import { useStore } from "@tanstack/react-form";
 import { format } from "date-fns";
+import { z } from "zod";
+import { categoryOptions as assetCategoryOptions } from "#/components/asset-management/utils/asset.utils";
 import { useAppForm } from "#/components/form/use-app-form";
 import { FieldGroup } from "#/components/ui/field";
 import type { ExpenseRow } from "#/database/expenses/queries.expenses";
 import {
 	type ExpenseValues,
+	expenseAssetSchema,
 	expenseValuesSchema,
 } from "#/database/expenses/schemas.expenses";
 import { FREQUENCIES } from "#/database/schemas.recurrence";
@@ -16,6 +19,33 @@ import {
 	loanCategoryValue,
 	loanIdFromCategoryValue,
 } from "../utils/expense.utils";
+
+/**
+ * The expense fields plus the "Is this an asset?" toggle. The asset's name
+ * and category are only checked while the toggle is on.
+ */
+const expenseFormSchema = expenseValuesSchema
+	.extend({
+		isAsset: z.boolean(),
+		assetName: z.string(),
+		assetCategory: z.string(),
+	})
+	.superRefine((values, ctx) => {
+		if (!values.isAsset) return;
+		const asset = expenseAssetSchema.safeParse({
+			name: values.assetName,
+			category: values.assetCategory,
+		});
+		for (const issue of asset.error?.issues ?? []) {
+			ctx.addIssue({
+				code: "custom",
+				message: issue.message,
+				path: [issue.path[0] === "name" ? "assetName" : "assetCategory"],
+			});
+		}
+	});
+
+type ExpenseFormValues = z.input<typeof expenseFormSchema>;
 
 interface AddExpenseFormProps {
 	accountId: string;
@@ -36,6 +66,10 @@ interface AddExpenseFormProps {
  * it's paid. This is separate from the loan's planned monthly payment.
  * A payment can't be more than what's left on its date, and once the loan
  * is paid off its repeating payments stop (the server enforces both).
+ *
+ * A new one-off expense that isn't a loan payment can also be recorded as an
+ * asset ("Is this an asset?"): the asset's value is what was paid, and it's
+ * acquired on the expense's date.
  */
 export function AddExpenseForm({
 	accountId,
@@ -53,7 +87,7 @@ export function AddExpenseForm({
 		(loan) => loan.remaining_balance > 0 || loan.id === expense?.loan_id,
 	);
 
-	const defaultValues: ExpenseValues = {
+	const defaultValues: ExpenseFormValues = {
 		amount: expense?.amount ?? 0,
 		occurredOn: expense?.occurred_on ?? format(new Date(), "yyyy-MM-dd"),
 		// A loan payment's select value is `loan:<id>`; see categoryOptions.
@@ -63,16 +97,20 @@ export function AddExpenseForm({
 		description: expense?.description ?? "",
 		frequency: expense?.frequency ?? "never",
 		endDate: expense?.end_date ?? "",
+		isAsset: false,
+		assetName: "",
+		assetCategory: "",
 	};
 
 	const form = useAppForm({
 		defaultValues,
-		validators: { onSubmit: expenseValuesSchema },
+		validators: { onSubmit: expenseFormSchema },
 		onSubmit: async ({ value, formApi }) => {
 			// Errors thrown here show in <form.FormError />.
+			const { isAsset, assetName, assetCategory, ...expenseValues } = value;
 			const loanId = loanIdFromCategoryValue(value.category);
 			const saved = await saveExpense.mutateAsync({
-				...value,
+				...(expenseValues satisfies ExpenseValues),
 				// For a loan payment the server sets the category to the loan's name.
 				category: loanId
 					? (loans.data?.find((loan) => loan.id === loanId)?.name ??
@@ -81,6 +119,7 @@ export function AddExpenseForm({
 					: value.category,
 				loanId,
 				expenseId: expense?.id,
+				asset: isAsset ? { name: assetName, category: assetCategory } : null,
 			});
 			if (!isEditing) formApi.reset();
 			onSaved?.(saved);
@@ -95,6 +134,8 @@ export function AddExpenseForm({
 		loanIdFromCategoryValue(state.values.category),
 	);
 	const selectedLoan = loans.data?.find((loan) => loan.id === selectedLoanId);
+	const canBeAsset = !repeats && !selectedLoanId;
+	const isAsset = useStore(form.store, (state) => state.values.isAsset);
 	const loanHint = selectedLoanId
 		? [
 				selectedLoan &&
@@ -121,9 +162,11 @@ export function AddExpenseForm({
 					<form.AppField
 						name="frequency"
 						listeners={{
-							// A one-off can't have an end date; clear the hidden field.
+							// A one-off can't have an end date, and a repeating expense
+							// can't be an asset; clear whichever no longer applies.
 							onChange: ({ value }) => {
 								if (value === "never") form.setFieldValue("endDate", "");
+								else form.setFieldValue("isAsset", false);
 							},
 						}}
 					>
@@ -158,7 +201,17 @@ export function AddExpenseForm({
 						</form.AppField>
 					)}
 
-					<form.AppField name="category">
+					<form.AppField
+						name="category"
+						listeners={{
+							// A loan payment can't be an asset.
+							onChange: ({ value }) => {
+								if (loanIdFromCategoryValue(value)) {
+									form.setFieldValue("isAsset", false);
+								}
+							},
+						}}
+					>
 						{(field) => (
 							<field.SelectField
 								label="Category"
@@ -184,6 +237,44 @@ export function AddExpenseForm({
 							/>
 						)}
 					</form.AppField>
+
+					{!isEditing && (
+						<form.AppField name="isAsset">
+							{(field) => (
+								<field.SwitchField
+									label="Is this an asset?"
+									disabled={!canBeAsset}
+									description={
+										canBeAsset
+											? "Also adds it to your assets, valued at what you paid and acquired on this date."
+											: "Only a one-off purchase that isn't a loan payment can be added as an asset."
+									}
+								/>
+							)}
+						</form.AppField>
+					)}
+
+					{isAsset && (
+						<>
+							<form.AppField name="assetName">
+								{(field) => (
+									<field.TextField
+										label="Asset name"
+										placeholder="e.g. 2019 Honda Civic"
+									/>
+								)}
+							</form.AppField>
+							<form.AppField name="assetCategory">
+								{(field) => (
+									<field.SelectField
+										label="Asset category"
+										placeholder="Pick a category"
+										options={assetCategoryOptions()}
+									/>
+								)}
+							</form.AppField>
+						</>
+					)}
 
 					<form.FormError />
 

@@ -9,7 +9,10 @@ const loanFormSchema = z
 	.object({
 		name: z.string().trim().min(1, "Enter a loan name").max(100),
 		principalAmount: z.number().int().positive("Enter the original amount"),
-		outstandingBalance: z.number().int().nonnegative(),
+		outstandingBalance: z
+			.number()
+			.int()
+			.positive("Enter the balance before recorded payments"),
 		annualInterestRatePercent: z.number().min(0).max(100),
 		paymentAmount: z.number().int().positive("Enter a monthly payment"),
 	})

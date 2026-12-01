@@ -6,12 +6,16 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { endOfMonth, format, startOfMonth } from "date-fns";
-import type { ExpenseValues } from "#/database/expenses/schemas.expenses";
+import type {
+	ExpenseAsset,
+	ExpenseValues,
+} from "#/database/expenses/schemas.expenses";
 import { addExpenseFn } from "#/database/expenses/server-fn/add-expense";
 import { getExpensesFn } from "#/database/expenses/server-fn/get-expenses";
 import { removeExpenseFn } from "#/database/expenses/server-fn/remove-expense";
 import { removeExpensesFn } from "#/database/expenses/server-fn/remove-expenses";
 import { stopRecurringExpenseFn } from "#/database/expenses/server-fn/stop-recurring-expense";
+import { assetKeys } from "#/hooks/assets/use-assets";
 import { dashboardKeys } from "#/hooks/dashboard/use-dashboard";
 import { loanKeys } from "#/hooks/loans/use-loans";
 import { reportKeys } from "#/hooks/reports/use-report";
@@ -73,15 +77,27 @@ export function useMonthTotal(accountId: string | undefined) {
 }
 
 /**
- * Creates an expense, or updates one when `expenseId` is passed. Refetches
- * the account's expense list afterwards.
+ * Creates an expense, or updates one when `expenseId` is passed. With
+ * `asset`, also creates an asset for the purchase. Refetches the account's
+ * expense list (and asset list, if an asset was added) afterwards.
  */
 export function useSaveExpense(accountId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (values: ExpenseValues & { expenseId?: string }) =>
-			addExpenseFn({ data: { ...values, accountId } }),
-		onSettled: () => invalidateExpenses(queryClient, accountId),
+		mutationFn: (
+			values: ExpenseValues & {
+				expenseId?: string;
+				asset?: ExpenseAsset | null;
+			},
+		) => addExpenseFn({ data: { ...values, accountId } }),
+		onSettled: (_data, _error, values) =>
+			Promise.all([
+				invalidateExpenses(queryClient, accountId),
+				values.asset &&
+					queryClient.invalidateQueries({
+						queryKey: assetKeys.list(accountId),
+					}),
+			]),
 	});
 }
 

@@ -7,7 +7,11 @@ export const loanValuesSchema = z
 	.object({
 		name: z.string().trim().min(1, "Enter a loan name").max(100),
 		principalAmount: centsSchema.positive("Enter the original loan amount"),
-		outstandingBalance: centsSchema,
+		// Loans at 0 are treated as paid off and hidden, so a new or edited
+		// loan needs a balance to show up at all.
+		outstandingBalance: centsSchema.positive(
+			"Enter the balance before recorded payments",
+		),
 		annualInterestRate: z.number().min(0).max(1),
 		paymentAmount: centsSchema.positive("Enter a monthly payment"),
 	})

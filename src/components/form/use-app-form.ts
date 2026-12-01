@@ -4,6 +4,7 @@ import { CurrencyField } from "./fields/currency-field";
 import { DateField } from "./fields/date-field";
 import { NumberField } from "./fields/number-field";
 import { SelectField } from "./fields/select-field";
+import { SwitchField } from "./fields/switch-field";
 import { TextField } from "./fields/text-field";
 import { TextareaField } from "./fields/textarea-field";
 import { formComponents } from "./form-components";
@@ -46,6 +47,7 @@ export const { useAppForm, withForm, withFieldGroup } = createFormHook({
 		NumberField,
 		SelectField,
 		CheckboxField,
+		SwitchField,
 	},
 	formComponents,
 });
