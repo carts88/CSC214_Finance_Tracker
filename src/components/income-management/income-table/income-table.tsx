@@ -57,6 +57,15 @@ function RepeatsCell({ income }: { income: IncomeRow }) {
 	);
 }
 
+/**
+ * Displays income rows with recurring status, totals, and selection actions.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Income data, currency, edit permissions, selection, and callbacks.
+ * @returns The interactive income table.
+ */
 export const IncomeTable = ({
 	incomes,
 	currency,

@@ -31,6 +31,15 @@ interface IIncomesCard {
 	onSelectedChange: (selected: Set<string>) => void;
 }
 
+/**
+ * Loads and manages an account's income records and monthly total.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account and selection state shared with the income table.
+ * @returns The income card with its records, editor, and available actions.
+ */
 export function IncomesCard({
 	account,
 	selected,

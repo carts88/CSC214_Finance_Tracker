@@ -53,6 +53,12 @@ export interface BreakdownPalette {
 	colorOf: (name: string) => string;
 }
 
+/**
+ * Assigns stable chart colors to the largest categories in a report range.
+ *
+ * @param rangeTotals Category totals for the complete selected range.
+ * @returns The ranked category names and a color lookup function.
+ */
 export function buildPalette(rangeTotals: BreakdownRow[]): BreakdownPalette {
 	// If folding would leave just one name behind, show it on its own instead
 	// of an "Everything else" slice that holds a single item.
@@ -97,6 +103,7 @@ export function toSlices(
 	return slices;
 }
 
+/** Parses an ISO calendar date used as the start of a report period. */
 function parseDay(value: string) {
 	return parse(value, "yyyy-MM-dd", new Date());
 }
@@ -152,6 +159,13 @@ export const GRANULARITY_UNITS: Record<Granularity, [string, string]> = {
 	year: ["year", "years"],
 };
 
+/**
+ * Formats a part-to-whole ratio as a rounded percentage.
+ *
+ * @param part Amount represented by the category.
+ * @param whole Total amount across all categories.
+ * @returns A rounded percent string, or "0%" when the total is not positive.
+ */
 export function formatShare(part: number, whole: number) {
 	if (whole <= 0) return "0%";
 	const share = (part / whole) * 100;

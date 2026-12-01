@@ -57,6 +57,15 @@ function RepeatsCell({ expense }: { expense: ExpenseRow }) {
 	);
 }
 
+/**
+ * Displays account expenses with monthly totals and selection actions.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Expense data, currency, edit permissions, selection, and callbacks.
+ * @returns The interactive expense table.
+ */
 export const ExpenseTable = ({
 	expenses,
 	currency,

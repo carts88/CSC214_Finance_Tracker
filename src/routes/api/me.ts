@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSql } from "#/db";
-import { getUserFromRequest } from "#/lib/auth-server";
+import { getSql } from "#/database/client";
+import { getUserFromRequest } from "#/lib/auth/server";
 
 // Protected: verifies the Neon Auth JWT, then reads the caller's own row from
 // the `neon_auth.user` table that Managed Better Auth keeps in Postgres.
+/** Authenticated endpoint that returns the caller's token subject and auth row. */
 export const Route = createFileRoute("/api/me")({
 	server: {
 		handlers: {

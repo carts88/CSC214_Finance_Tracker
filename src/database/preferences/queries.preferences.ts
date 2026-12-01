@@ -1,4 +1,4 @@
-import { getSql } from "#/db";
+import { getSql } from "#/database/client";
 import {
 	type CurrencyCode,
 	DEFAULT_CURRENCY,

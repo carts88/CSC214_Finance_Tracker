@@ -6,7 +6,7 @@ import {
 } from "#/database/accounts/queries.account-access";
 import { upsertUserAsset } from "#/database/assets/queries.assets";
 import { assetValuesSchema } from "#/database/assets/schemas.assets";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const addAssetInput = assetValuesSchema.extend({
 	accountId: z.uuid(),

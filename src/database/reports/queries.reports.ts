@@ -1,3 +1,4 @@
+import { getSql } from "#/database/client";
 import {
 	occurrencesThrough,
 	type SqlFragment,
@@ -6,7 +7,6 @@ import {
 	GRANULARITY_STEP,
 	type Granularity,
 } from "#/database/reports/constants.reports";
-import { getSql } from "#/db";
 
 /**
  * Report aggregates: income, expenses and net worth grouped by time period,
@@ -157,13 +157,14 @@ function byNameQuery(table: FlowTable, args: RangeArgs) {
  * Net worth at the end of each period (or today, for the current one), with
  * every period in range even if nothing happened in it.
  *
- * Net worth = all income to date - all expenses to date + assets acquired by
- * then, the same formula as the dashboard. Each period joins to every money
+ * Net worth = opening cash + all income to date - all expenses to date +
+ * assets acquired by then - today's outstanding loan balances. Each period joins to every money
  * movement on or before its as_of date and the GROUP BY sums them up.
  * There's no history of asset values, so an asset counts at its current
  * value from the day it was acquired, and a sold asset (deleted, with its
  * sale price recorded as income) only shows up as that income. Projected
- * periods add the scheduled occurrences and keep assets at today's value.
+ * periods add the scheduled occurrences and keep assets and loan balances at
+ * today's values because historical balance snapshots are not stored.
  */
 function netWorthQuery(args: RangeArgs) {
 	const sql = getSql();
@@ -180,16 +181,30 @@ function netWorthQuery(args: RangeArgs) {
 			FROM assets
 			WHERE account_id = ${args.accountId}
 		)
+		, debt_totals AS (
+			SELECT COALESCE(SUM(outstanding_balance), 0)::float8 AS total
+			FROM loans
+			WHERE account_id = ${args.accountId}
+				AND outstanding_balance > 0
+		)
+		, opening_cash AS (
+			SELECT opening_cash_balance::float8 AS amount
+			FROM finance_accounts
+			WHERE id = ${args.accountId}
+		)
 		SELECT
 			p.period_start::text AS period_start
 			, p.as_of::text AS as_of
 			, p.projected
-			, COALESCE(SUM(f.delta) FILTER (WHERE NOT f.is_asset), 0)::float8 AS cash
+			, (c.amount + COALESCE(SUM(f.delta) FILTER (WHERE NOT f.is_asset), 0))::float8 AS cash
 			, COALESCE(SUM(f.delta) FILTER (WHERE f.is_asset), 0)::float8 AS assets
-			, COALESCE(SUM(f.delta), 0)::float8 AS net_worth
+			, d.total AS debt
+			, (c.amount + COALESCE(SUM(f.delta), 0) - d.total)::float8 AS net_worth
 		FROM periods p
+		CROSS JOIN opening_cash c
+		CROSS JOIN debt_totals d
 		LEFT JOIN flows f ON f.on_date <= p.as_of
-		GROUP BY p.period_start, p.as_of, p.projected
+		GROUP BY p.period_start, p.as_of, p.projected, c.amount, d.total
 		ORDER BY p.period_start
 	`;
 }
@@ -213,6 +228,7 @@ interface NetWorthRow {
 	projected: boolean;
 	cash: number;
 	assets: number;
+	debt: number;
 	net_worth: number;
 }
 
@@ -230,12 +246,14 @@ export interface ReportPeriod {
 	income: number;
 	/** Whole cents spent in the period. */
 	expense: number;
-	/** Net worth on `asOf`: cash + assets. */
+	/** Net worth on `asOf`: starting cash + recorded flows + assets - loans. */
 	netWorth: number;
-	/** All income minus all expenses up to `asOf`. */
+	/** Starting cash plus income minus expenses up to `asOf`. */
 	cash: number;
 	/** Value of the assets held on `asOf`. */
 	assets: number;
+	/** Current outstanding loan balance; historical snapshots are not stored. */
+	debt: number;
 	/** Largest first. */
 	incomeSources: BreakdownRow[];
 	/** Largest first. */
@@ -300,6 +318,7 @@ export async function getReport(args: RangeArgs): Promise<Report> {
 				netWorth: row.net_worth,
 				cash: row.cash,
 				assets: row.assets,
+				debt: row.debt,
 				incomeSources: [],
 				expenseCategories: [],
 			},

@@ -6,7 +6,7 @@ import {
 } from "#/database/accounts/queries.account-access";
 import { upsertUserIncome } from "#/database/incomes/queries.incomes";
 import { incomeValuesSchema } from "#/database/incomes/schemas.incomes";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const addIncomeInput = incomeValuesSchema.extend({
 	accountId: z.uuid(),

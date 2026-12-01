@@ -1,7 +1,7 @@
 import { useSession } from "@better-auth-ui/react";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { getMyAccountsFn } from "#/database/accounts/server-fn/get-my-accounts";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 
 export const accountKeys = {
 	all: ["accounts"] as const,

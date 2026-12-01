@@ -18,6 +18,15 @@ interface IExpenseFormSheet {
 	onClose: () => void;
 }
 
+/**
+ * Opens the expense form for creating a record or editing an existing one.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account, open state, optional expense, and close callback.
+ * @returns The expense editor sheet.
+ */
 export function ExpenseFormSheet({
 	account,
 	open,

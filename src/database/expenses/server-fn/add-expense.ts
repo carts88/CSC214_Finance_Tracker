@@ -6,7 +6,7 @@ import {
 } from "#/database/accounts/queries.account-access";
 import { upsertUserExpense } from "#/database/expenses/queries.expenses";
 import { expenseValuesSchema } from "#/database/expenses/schemas.expenses";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const addExpenseInput = expenseValuesSchema.extend({
 	accountId: z.uuid(),

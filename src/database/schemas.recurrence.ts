@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 /**
- * Mirrors the `recurrence_frequency` Postgres enum (db/002_recurring.sql).
+ * Mirrors the `recurrence_frequency` Postgres enum
+ * (`db/migrations/002b_recurring.sql`).
  * 'never' = a one-off record; anything else repeats from `occurredOn`.
  */
 export const FREQUENCIES = [
@@ -58,10 +59,8 @@ export function refineRecurrence<
 	}>,
 >(schema: T) {
 	return schema.superRefine((values, ctx) => {
-		
 		// if the user hasn't entered an end date, there's nothing to validate.
 		if (!values.endDate) return;
-
 
 		// if the frequency is 'never', an end date is not allowed. If the end date
 		if (values.frequency === "never") {

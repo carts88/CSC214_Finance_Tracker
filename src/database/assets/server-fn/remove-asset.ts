@@ -5,7 +5,7 @@ import {
 	WRITE_ROLES,
 } from "#/database/accounts/queries.account-access";
 import { removeUserAsset } from "#/database/assets/queries.assets";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const removeAssetInput = z.object({
 	accountId: z.uuid(),

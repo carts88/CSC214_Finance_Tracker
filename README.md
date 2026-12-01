@@ -1,239 +1,141 @@
-Welcome to your new TanStack Start app!
+# CSC214 Finance Tracker
 
-# Getting Started
+A TypeScript and React finance tracker built with TanStack Start and Router.
+Database queries use Neon Postgres, and authentication uses Neon Auth.
 
-To run this application:
+## Run locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-# Building For Production
+The development server runs on port `3000`. Configure local environment values
+in `.env.local`; never commit that file or paste its secrets into source code.
+Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/) while the development
+server is running.
 
-To build this application for production:
+To build the production bundle and open a local production preview, run
+`npm run build`. The terminal prints a clickable URL (normally
+`http://127.0.0.1:4173/`) and keeps the preview server running until you stop it
+with Ctrl+C.
+
+## Project layout
+
+```text
+db/
+  init.sql                  Complete schema for a fresh database
+  migrations/               Incremental schema changes for existing databases
+src/
+  routes/                   File-based TanStack routes and route layouts
+  components/
+    <feature>/              Feature-specific UI, such as goals or dashboard
+    ui/                     Reusable primitive components
+    form/                   Reusable form controls
+    common/                 Shared components not tied to one feature
+  hooks/
+    <feature>/              Feature-specific React Query hooks
+    auth/                   Authentication-specific React hooks
+  database/
+    <feature>/               Queries, schemas, and server functions by domain
+    client.ts               Server-only Neon database client
+    schemas.recurrence.ts   Recurrence types shared by incomes and expenses
+  integrations/             Third-party library adapters and integrations
+  lib/
+    auth/                   Authentication clients, middleware, and helpers
+    utils/                  Shared formatting and domain-independent helpers
+    cn.ts                   Shared Tailwind class-name utility
+neon.ts                     Neon CLI configuration
+```
+
+For example, the Goals feature keeps database queries in
+`src/database/goals/queries.goals.ts`, its validation schema alongside them,
+server functions in `src/database/goals/server-fn/`, UI in
+`src/components/goals/`, data hooks in `src/hooks/goals/`, and its route in
+`src/routes/goals-management/`.
+
+Keep route entry points in `src/routes/`; put reusable page UI in
+`src/components/`. Add feature-specific queries, hooks, and components to the
+matching feature folder rather than placing them at the top level.
+
+## Implemented features
+
+- Personal and business finance accounts, including account-member roles and
+  starting cash balances.
+- Income, expenses, assets, loans, subscriptions, and savings goals, with
+  dashboard summaries and net-worth calculations.
+- Recurring savings plans using a fixed monthly amount or a percentage of
+  recurring income. Contributions are recorded when the goals page loads.
+- Currency, light/dark theme, font-size, and font-family preferences.
+- Signup phone number plus optional age and address, editable later in Settings.
+- JSON backup download and non-destructive restore into newly created account
+  copies. Restored business copies belong to the importing user; members and
+  preferences aren't restored. Printable reports can be saved as PDF through
+  the browser's print dialog.
+- Business account invitations using expiring, copyable links. The recipient
+  must sign in or register with the invited email; invitations are not emailed
+  automatically.
+- Form validation for password complexity at signup and the account record
+  limits described below.
+
+The app does not currently provide bank syncing, offline editing, a scheduled
+background job for savings contributions, or PDF generation independent of the
+browser. Password complexity is checked in the signup UI; authoritative password
+policy and 2FA must be configured in the authentication provider. Deleting a
+business account is supported, but fully deleting a user's authentication
+identity depends on provider capabilities.
+
+## Database files
+
+- `db/init.sql` defines the complete schema for a fresh database.
+- `db/migrations/002a_recurring_enum.sql` and
+  `db/migrations/002b_recurring.sql` upgrade older
+  databases with recurring income and expense support. Run them in that order.
+- `db/migrations/003_assets.sql` adds the asset fields to an older schema.
+- `db/migrations/004_goals.sql` adds the Goals table to an older schema.
+- `db/migrations/005_financial_limits.sql` adds opening cash balances, creates
+  loan and subscription tables if needed, and enforces the limits of 3 active
+  loans, 5 active subscriptions, and 2 active recurring expenses per account.
+- `db/migrations/006_savings_plans.sql` adds monthly goal plans and contribution
+  records.
+- `db/migrations/007_loan_outstanding_balance.sql` adds the current loan
+  balance to older loan tables. Existing loans are initialized to their
+  original principal; adjust the current balance in the Loans page if payments
+  have already been made.
+- `db/migrations/008_user_profiles.sql` stores the phone number required at
+  signup and optional age/address details separately from managed auth data.
+- `db/migrations/009_business_invitations.sql` adds hashed, expiring business
+  invitation links.
+- `db/migrations/010_fix_savings_contributions_goal_fk.sql` points savings
+  contribution records at the current `public.goals` table.
+
+Choose the setup that matches the target database. These SQL files are not run
+automatically by the application; review a migration before applying it. For an
+older database, apply the migrations in order, including any earlier migration
+needed for its current schema. Do not run these incremental migrations after
+`db/init.sql` on a fresh database.
+
+With `DATABASE_URL` set in `.env.local`, run an individual migration with:
 
 ```bash
+node --env-file=.env.local db/run-sql.mjs db/migrations/005_financial_limits.sql
+```
+
+## Important limitations
+
+The application requires a network connection. Its ability to serve large user
+volumes, meet a sub-200 ms response target, provide 2FA, or guarantee real-time
+updates depends on hosting, database, and authentication-provider configuration
+and has not been independently load-tested or audited.
+
+## Checks
+
+```bash
+npm run check
+npx tsc --noEmit
 npm run build
 ```
 
-## Styling
-
-This project uses [Tailwind CSS](https://tailwindcss.com/) for styling.
-
-
-## Linting & Formatting
-
-This project uses [Biome](https://biomejs.dev/) for linting and formatting, meant for managing the cleanliness of the codebase. The following scripts are available:
-
-
-```bash
-npm run lint
-npm run format
-npm run check
-```
-
-
-## Shadcn
-
-Add components using the latest version of [Shadcn](https://ui.shadcn.com/).
-
-```bash
-pnpm dlx shadcn@latest add button
-```
-
-
-## Setting up Better Auth
-
-1. Generate and set the `BETTER_AUTH_SECRET` environment variable in your `.env.local`:
-
-   ```bash
-   npx -y @better-auth/cli secret
-   ```
-
-2. Visit the [Better Auth documentation](https://www.better-auth.com) to unlock the full potential of authentication in your app.
-
-### Adding a Database (Optional)
-
-Better Auth can work in stateless mode, but to persist user data, add a database:
-
-```typescript
-// src/lib/auth.ts
-import { betterAuth } from "better-auth";
-import { Pool } from "pg";
-
-export const auth = betterAuth({
-  database: new Pool({
-    connectionString: process.env.DATABASE_URL,
-  }),
-  // ... rest of config
-});
-```
-
-Then run migrations:
-
-```bash
-npx -y @better-auth/cli migrate
-```
-
-
-## Setting up Neon
-
-When running the `dev` command, `vite-plugin-neon-new` will identify there is not a database setup. It will then create and seed a claimable database.
-
-It is the same process as [Neon Launchpad](https://neon.new).
-
-> [!IMPORTANT]  
-> Claimable databases expire in 72 hours.
-
-
-
-## Routing
-
-This project uses [TanStack Router](https://tanstack.com/router) with file-based routing. Routes are managed as files in `src/routes`.
-
-### Adding A Route
-
-To add a new route to your application just add a new file in the `./src/routes` directory.
-
-TanStack will automatically generate the content of the route file for you.
-
-Now that you have two routes you can use a `Link` component to navigate between them.
-
-### Adding Links
-
-To use SPA (Single Page Application) navigation you will need to import the `Link` component from `@tanstack/react-router`.
-
-```tsx
-import { Link } from "@tanstack/react-router";
-```
-
-Then anywhere in your JSX you can use it like so:
-
-```tsx
-<Link to="/about">About</Link>
-```
-
-This will create a link that will navigate to the `/about` route.
-
-More information on the `Link` component can be found in the [Link documentation](https://tanstack.com/router/v1/docs/framework/react/api/router/linkComponent).
-
-### Using A Layout
-
-In the File Based Routing setup the layout is located in `src/routes/__root.tsx`. Anything you add to the root route will appear in all the routes. The route content will appear in the JSX where you render `{children}` in the `shellComponent`.
-
-Here is an example layout that includes a header:
-
-```tsx
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
-
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: 'utf-8' },
-      { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'My App' },
-    ],
-  }),
-  shellComponent: ({ children }) => (
-    <html lang="en">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <header>
-          <nav>
-            <Link to="/">Home</Link>
-            <Link to="/about">About</Link>
-          </nav>
-        </header>
-        {children}
-        <Scripts />
-      </body>
-    </html>
-  ),
-})
-```
-
-More information on layouts can be found in the [Layouts documentation](https://tanstack.com/router/latest/docs/framework/react/guide/routing-concepts#layouts).
-
-## Server Functions
-
-TanStack Start provides server functions that allow you to write server-side code that seamlessly integrates with your client components.
-
-```tsx
-import { createServerFn } from '@tanstack/react-start'
-
-const getServerTime = createServerFn({
-  method: 'GET',
-}).handler(async () => {
-  return new Date().toISOString()
-})
-
-// Use in a component
-function MyComponent() {
-  const [time, setTime] = useState('')
-  
-  useEffect(() => {
-    getServerTime().then(setTime)
-  }, [])
-  
-  return <div>Server time: {time}</div>
-}
-```
-
-## API Routes
-
-You can create API routes by using the `server` property in your route definitions:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-import { json } from '@tanstack/react-start'
-
-export const Route = createFileRoute('/api/hello')({
-  server: {
-    handlers: {
-      GET: () => json({ message: 'Hello, World!' }),
-    },
-  },
-})
-```
-
-## Data Fetching
-
-There are multiple ways to fetch data in your application. You can use TanStack Query to fetch data from a server. But you can also use the `loader` functionality built into TanStack Router to load the data for a route before it's rendered.
-
-For example:
-
-```tsx
-import { createFileRoute } from '@tanstack/react-router'
-
-export const Route = createFileRoute('/people')({
-  loader: async () => {
-    const response = await fetch('https://swapi.dev/api/people')
-    return response.json()
-  },
-  component: PeopleComponent,
-})
-
-function PeopleComponent() {
-  const data = Route.useLoaderData()
-  return (
-    <ul>
-      {data.results.map((person) => (
-        <li key={person.name}>{person.name}</li>
-      ))}
-    </ul>
-  )
-}
-```
-
-Loaders simplify your data fetching logic dramatically. Check out more information in the [Loader documentation](https://tanstack.com/router/latest/docs/framework/react/guide/data-loading#loader-parameters).
-
-
-
-# Learn More
-
-You can learn more about all of the offerings from TanStack in the [TanStack documentation](https://tanstack.com).
-
-For TanStack Start specific documentation, visit [TanStack Start](https://tanstack.com/start).
+TanStack generates `src/routeTree.gen.ts`; do not edit that file manually.
+Build output, dependencies, and generated framework files belong in their
+existing ignored directories (`dist/`, `node_modules/`, and `.tanstack/`).

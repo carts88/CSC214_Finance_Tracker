@@ -7,7 +7,7 @@ import {
 	type BreakdownSlice,
 	formatShare,
 } from "#/components/reports/utils/report.utils";
-import { cn } from "#/lib/utils";
+import { cn } from "#/lib/cn";
 
 interface IBreakdownPie {
 	slices: BreakdownSlice[];

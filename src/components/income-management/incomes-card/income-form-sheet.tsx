@@ -18,6 +18,15 @@ interface IIncomeFormSheet {
 	onClose: () => void;
 }
 
+/**
+ * Opens the income form for creating a record or editing an existing one.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account, open state, optional income record, and close callback.
+ * @returns The income editor sheet.
+ */
 export function IncomeFormSheet({
 	account,
 	open,

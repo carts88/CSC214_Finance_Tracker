@@ -6,7 +6,7 @@ import {
 } from "#/database/accounts/queries.account-access";
 import { sellUserAsset } from "#/database/assets/queries.assets";
 import { sellAssetValuesSchema } from "#/database/assets/schemas.assets";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const sellAssetInput = sellAssetValuesSchema.extend({
 	accountId: z.uuid(),

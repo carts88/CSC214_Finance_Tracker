@@ -42,14 +42,14 @@ export function DashboardStats({ account }: IDashboardStats) {
 					tone: summary.net_worth < 0 ? "negative" : "neutral",
 					note:
 						summary.asset_count > 0
-							? `Incl. ${money(summary.asset_total)} in assets`
-							: "No assets",
+							? `Assets ${money(summary.asset_total)} · loans −${money(summary.debt_total)}`
+							: `Loans −${money(summary.debt_total)}`,
 				},
 				{
 					label: "Total money",
 					value: money(summary.total_money),
 					tone: summary.total_money < 0 ? "negative" : "neutral",
-					note: "Income minus expenses",
+					note: "Starting cash + income − expenses",
 				},
 				{
 					label: "Income",
@@ -68,6 +68,14 @@ export function DashboardStats({ account }: IDashboardStats) {
 	);
 }
 
+/**
+ * Displays loading placeholders for the dashboard's financial summary strip.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @returns The dashboard statistics loading state.
+ */
 export function DashboardStatsSkeleton() {
 	return <StatStrip items={PLACEHOLDER_ITEMS} loading />;
 }

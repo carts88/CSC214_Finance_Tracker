@@ -1,5 +1,5 @@
+import { getSql } from "#/database/client";
 import type { Frequency } from "#/database/schemas.recurrence";
-import { getSql } from "#/db";
 
 /**
  * Row shape returned by the expense queries.
@@ -10,7 +10,7 @@ import { getSql } from "#/db";
  *   server's timezone when parsed into a JS Date.
  * - A row with `frequency` other than 'never' is a whole series: it repeats
  *   from `occurred_on` until `end_date` (null = forever). See
- *   db/002_recurring.sql.
+ *   db/migrations/002b_recurring.sql.
  */
 export interface ExpenseRow {
 	id: string;

@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 import { currencyCodeSchema, SUPPORTED_CURRENCIES } from "#/lib/currency";
 
 export interface ExchangeRates {
@@ -21,6 +21,7 @@ const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 // Per server instance. Losing it on a cold start just costs one extra fetch.
 const cache = new Map<string, { fetchedAt: number; data: ExchangeRates }>();
 
+/** Fetches published rates for a base currency and includes its 1:1 rate. */
 async function fetchRates(base: string): Promise<ExchangeRates> {
 	const symbols = SUPPORTED_CURRENCIES.filter((c) => c !== base).join(",");
 	const res = await fetch(`${RATES_URL}?base=${base}&symbols=${symbols}`);

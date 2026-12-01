@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import { getMyPreferencesFn } from "#/database/preferences/server-fn/get-my-preferences";
 import { setMyCurrencyFn } from "#/database/preferences/server-fn/set-my-currency";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 import type { CurrencyCode } from "#/lib/currency";
 
 export const preferenceKeys = {

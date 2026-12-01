@@ -5,12 +5,14 @@ import { AccountPicker } from "#/components/accounts/account-picker";
 import { ErrorAlert } from "#/components/common/error-alert";
 import { Reports } from "#/components/reports/reports";
 import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 
+/** Route configuration for the authenticated financial reports page. */
 export const Route = createFileRoute("/reports/")({
 	component: ReportsPage,
 });
 
+/** Shows account-scoped financial reports and lets users switch accounts. */
 function ReportsPage() {
 	const navigate = useNavigate();
 	const { data: session, isFetching } = useSession(authClient);

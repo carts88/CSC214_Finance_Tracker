@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Card, CardContent, CardHeader } from "#/components/ui/card";
 import { Separator } from "#/components/ui/separator";
 import { Skeleton } from "#/components/ui/skeleton";
-import { cn } from "#/lib/utils";
+import { cn } from "#/lib/cn";
 import { TONES, type Tone } from "./tones";
 
 interface IStatCard {

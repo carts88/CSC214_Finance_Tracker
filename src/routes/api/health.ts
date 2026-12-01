@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSql } from "#/db";
+import { getSql } from "#/database/client";
 
 // Public: proves the app can reach Neon Postgres.
+/** Public health endpoint that reports database connectivity and server time. */
 export const Route = createFileRoute("/api/health")({
 	server: {
 		handlers: {

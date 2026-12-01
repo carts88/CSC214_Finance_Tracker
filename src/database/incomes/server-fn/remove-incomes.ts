@@ -5,7 +5,7 @@ import {
 	WRITE_ROLES,
 } from "#/database/accounts/queries.account-access";
 import { removeUserIncomes } from "#/database/incomes/queries.incomes";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const removeIncomesInput = z.object({
 	accountId: z.uuid(),

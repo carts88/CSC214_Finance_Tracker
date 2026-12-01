@@ -1,4 +1,4 @@
-import { ChartColumn } from "lucide-react";
+import { ChartColumn, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { EmptyState } from "#/components/common/empty-state";
 import { ErrorAlert } from "#/components/common/error-alert";
@@ -151,6 +151,7 @@ export function Reports({ account }: IReports) {
 			inCurrency("Net worth"),
 			inCurrency("Cash"),
 			inCurrency("Assets"),
+			inCurrency("Loans"),
 		],
 		...(view?.periods ?? []).map((p) => [
 			p.asOf,
@@ -158,6 +159,7 @@ export function Reports({ account }: IReports) {
 			toAmount(p.netWorth),
 			toAmount(p.cash),
 			toAmount(p.assets),
+			toAmount(p.debt),
 		]),
 	];
 	const isEmpty =
@@ -224,6 +226,15 @@ export function Reports({ account }: IReports) {
 					{projectionCount > 0 &&
 						" Projections assume they keep going as scheduled."}
 				</span>
+				<Button
+					variant="outline"
+					size="sm"
+					className="print:hidden"
+					onClick={() => window.print()}
+				>
+					<Printer />
+					Print / Save PDF
+				</Button>
 			</div>
 
 			{report.isError ? (
@@ -296,8 +307,9 @@ export function Reports({ account }: IReports) {
 						title="Net worth"
 						description={
 							<>
-								Income minus expenses to date, plus assets held, at the end of
-								each {unit}. Assets count at their current value.
+								Income minus expenses to date, plus assets held, less loan
+								balances, at the end of each {unit}. Assets count at their
+								current value; loan balances use today's value.
 								{view.projectedEnd &&
 									" The dashed part assumes repeating items continue and nothing else changes."}
 							</>

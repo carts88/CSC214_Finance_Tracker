@@ -209,6 +209,29 @@
     letter-spacing: var(--tracking-normal);
   }
 }
+
+@media print {
+	@page {
+		margin: 12mm;
+	}
+
+	body {
+		background: white !important;
+		color: black !important;
+	}
+
+	[data-slot="sidebar"],
+	[data-save-exclude],
+	header,
+	.print\:hidden {
+		display: none !important;
+	}
+
+	[data-slot="card"] {
+		break-inside: avoid;
+		box-shadow: none !important;
+	}
+}
 html,
 body,
 #app {
@@ -222,6 +245,13 @@ html[data-text-size="sm"] {
 }
 html[data-text-size="lg"] {
   font-size: 112.5%; /* 18px */
+}
+
+html[data-font-family="serif"] {
+  --font-sans: Georgia, "Times New Roman", serif;
+}
+html[data-font-family="mono"] {
+  --font-sans: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {

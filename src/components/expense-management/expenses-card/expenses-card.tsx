@@ -31,6 +31,15 @@ interface IExpensesCard {
 	onSelectedChange: (selected: Set<string>) => void;
 }
 
+/**
+ * Loads and manages an account's expense records and recurring schedules.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account and selection state shared with the expense table.
+ * @returns The expense card with records, editor, and available actions.
+ */
 export function ExpensesCard({
 	account,
 	selected,
@@ -53,12 +62,9 @@ export function ExpensesCard({
 						label: "Undo",
 						// Re-saving with the same id puts the row back.
 						onClick: () =>
-							saveExpense.mutate(
-								expenseRestoreValues(expense),
-								{
-									onError: () => toast.error("Couldn't restore the expense"),
-								},
-							),
+							saveExpense.mutate(expenseRestoreValues(expense), {
+								onError: () => toast.error("Couldn't restore the expense"),
+							}),
 					},
 				}),
 			onError: (error) =>
@@ -79,12 +85,9 @@ export function ExpensesCard({
 						label: "Undo",
 						// Re-saving with the original end date resumes the series.
 						onClick: () =>
-							saveExpense.mutate(
-								expenseRestoreValues(expense),
-								{
-									onError: () => toast.error("Couldn't resume the expense"),
-								},
-							),
+							saveExpense.mutate(expenseRestoreValues(expense), {
+								onError: () => toast.error("Couldn't resume the expense"),
+							}),
 					},
 				}),
 			onError: (error) =>

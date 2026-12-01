@@ -19,7 +19,7 @@ interface ISubscriptionsCard {
 	account: UserAccountRow;
 }
 
-/** Recurring expenses that are still running, soonest charge first. */
+/** Active subscriptions ordered by their next renewal date. */
 export function SubscriptionsCard({ account }: ISubscriptionsCard) {
 	const dashboard = useDashboard(account.id);
 	const { format } = useMoney(account.base_currency);
@@ -30,7 +30,7 @@ export function SubscriptionsCard({ account }: ISubscriptionsCard) {
 			<CardHeader>
 				<CardTitle>Active subscriptions</CardTitle>
 				<CardDescription>
-					Recurring expenses that haven't ended.
+					Tracked subscription renewals and their monthly equivalent.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
@@ -50,7 +50,7 @@ export function SubscriptionsCard({ account }: ISubscriptionsCard) {
 						loading={dashboard.isPending}
 						items={(dashboard.data?.subscriptions ?? []).map((sub) => ({
 							key: sub.id,
-							title: sub.description || sub.category,
+							title: sub.name,
 							subtitle: `${frequencyLabel(sub.frequency)} · next ${formatDate(sub.next_occurrence)}`,
 							value: money(sub.amount),
 							// Already per-month for monthly ones, so only show it for the rest.

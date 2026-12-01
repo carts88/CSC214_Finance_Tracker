@@ -9,6 +9,12 @@ export const WRITE_ROLES: readonly MembershipRole[] = [
 	"member",
 ];
 
+/**
+ * Checks whether a membership role can modify account financial records.
+ *
+ * @param role Membership role to check.
+ * @returns True for owners, administrators, and members.
+ */
 export function canWrite(role: MembershipRole): boolean {
 	return WRITE_ROLES.includes(role);
 }

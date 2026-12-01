@@ -1,7 +1,4 @@
-import {
-	EXPENSE_COLUMNS,
-	type ExpenseRow,
-} from "#/database/expenses/queries.expenses";
+import { getSql } from "#/database/client";
 import {
 	SCHEDULE_WINDOWS,
 	type ScheduleWindowKey,
@@ -9,7 +6,6 @@ import {
 	UPCOMING_DAYS,
 } from "#/database/finances/constants.finances";
 import type { Frequency } from "#/database/schemas.recurrence";
-import { getSql } from "#/db";
 
 /**
  * Dashboard aggregates. All money is whole cents, cast to float8 so it arrives
@@ -112,16 +108,27 @@ export function occurrencesThrough(
 function activeSubscriptions(accountId: string): SqlFragment {
 	const sql = getSql();
 	return sql`
-		SELECT *
-		FROM (
-			SELECT
-				${sql.unsafe(EXPENSE_COLUMNS)}
-				, (amount * ${sql.unsafe(MONTHLY_FACTOR)})::float8 AS monthly_cost
-			FROM expenses
-			WHERE account_id = ${accountId}
-				AND frequency <> 'never'
-		) s
-		WHERE next_occurrence IS NOT NULL
+		SELECT
+			s.id
+			, s.name
+			, s.amount::float8 AS amount
+			, s.frequency
+			, due.next_occurrence::text AS next_occurrence
+			, (s.amount * ${sql.unsafe(MONTHLY_FACTOR)})::float8 AS monthly_cost
+		FROM subscriptions s
+		CROSS JOIN LATERAL (
+			SELECT min((s.next_renewal + k.n * recurrence_step(s.frequency))::date)
+				AS next_occurrence
+			FROM generate_series(
+				0,
+				(GREATEST(current_date, s.next_renewal) - s.next_renewal)
+					/ recurrence_min_days(s.frequency) + 1
+			) AS k(n)
+			WHERE s.next_renewal + k.n * recurrence_step(s.frequency) >= current_date
+		) due
+		WHERE s.account_id = ${accountId}
+			AND s.status = 'active'
+			AND due.next_occurrence IS NOT NULL
 	`;
 }
 
@@ -141,16 +148,24 @@ export interface DashboardSummaryRow extends Record<ScheduleWindowKey, number> {
 	/** Current value of every asset on the account. */
 	asset_total: number;
 	asset_count: number;
-	/** total_money + asset_total. */
+	/** Liquidity entered when the account begins tracking. */
+	opening_cash_balance: number;
+	/** Outstanding balance on active loans. */
+	debt_total: number;
+	/** total_money + asset_total - debt_total. */
 	net_worth: number;
 	subscription_count: number;
 	/** Sum of the active subscriptions' monthly equivalents. */
 	subscription_monthly_total: number;
 }
 
-/** An active recurring expense, with its cost converted to per-month. */
-export interface SubscriptionRow extends ExpenseRow {
-	/** Always set for an active subscription. */
+/** An active subscription, with its cost converted to per-month. */
+export interface SubscriptionRow {
+	id: string;
+	name: string;
+	amount: number;
+	frequency: Frequency;
+	/** Renewal date advanced to the next occurrence when the stored date passed. */
 	next_occurrence: string;
 	monthly_cost: number;
 }
@@ -166,6 +181,7 @@ export interface UpcomingExpenseRow {
 	amount: number;
 }
 
+/** Builds the dashboard summary, including forecasts, assets, debts, and cash. */
 function summaryQuery(accountId: string): SqlFragment {
 	const sql = getSql();
 	// Far enough ahead for both the month end and the longest window.
@@ -207,19 +223,32 @@ function summaryQuery(accountId: string): SqlFragment {
 			FROM assets
 			WHERE account_id = ${accountId}
 		)
+		, debt_totals AS (
+			SELECT COALESCE(SUM(outstanding_balance), 0)::float8 AS total
+			FROM loans
+			WHERE account_id = ${accountId}
+				AND outstanding_balance > 0
+		)
+		, cash_balance AS (
+			SELECT opening_cash_balance::float8 AS amount
+			FROM finance_accounts
+			WHERE id = ${accountId}
+		)
 		SELECT
 			i.to_date::float8 AS income_to_date
 			, i.this_month::float8 AS income_this_month
 			, e.to_date::float8 AS expense_to_date
 			, e.this_month::float8 AS expense_this_month
-			, (i.to_date - e.to_date)::float8 AS total_money
+			, (i.to_date - e.to_date + c.amount)::float8 AS total_money
 			, a.total::float8 AS asset_total
 			, a.n AS asset_count
-			, (i.to_date - e.to_date + a.total)::float8 AS net_worth
+			, c.amount AS opening_cash_balance
+			, d.total AS debt_total
+			, (i.to_date - e.to_date + c.amount + a.total - d.total)::float8 AS net_worth
 			, ${sql.unsafe(SCHEDULE_WINDOWS.map((d) => `e.${scheduleWindowKey(d)}`).join(", "))}
 			, s.n AS subscription_count
 			, s.monthly_total AS subscription_monthly_total
-		FROM inc_totals i, exp_totals e, subs s, asset_totals a
+		FROM inc_totals i, exp_totals e, subs s, asset_totals a, debt_totals d, cash_balance c
 	`;
 }
 
@@ -228,7 +257,7 @@ function subscriptionsQuery(accountId: string): SqlFragment {
 	return sql`
 		SELECT *
 		FROM (${activeSubscriptions(accountId)}) a
-		ORDER BY next_occurrence, category
+		ORDER BY next_occurrence, name
 	`;
 }
 

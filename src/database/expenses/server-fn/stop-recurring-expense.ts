@@ -5,7 +5,7 @@ import {
 	WRITE_ROLES,
 } from "#/database/accounts/queries.account-access";
 import { stopRecurringExpense } from "#/database/expenses/queries.expenses";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const stopRecurringExpenseInput = z.object({
 	accountId: z.uuid(),

@@ -1,5 +1,5 @@
 import type { MembershipRole } from "#/database/accounts/roles";
-import { getSql } from "#/db";
+import { getSql } from "#/database/client";
 
 export { type MembershipRole, WRITE_ROLES } from "#/database/accounts/roles";
 

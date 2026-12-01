@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { assertAccountAccess } from "#/database/accounts/queries.account-access";
 import { getAccountDashboard } from "#/database/finances/queries.finances";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const getDashboardInput = z.object({
 	accountId: z.uuid(),

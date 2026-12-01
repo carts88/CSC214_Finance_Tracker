@@ -29,6 +29,15 @@ interface IAssetTable {
 	onSelectedChange: (selected: Set<string>) => void;
 }
 
+/**
+ * Displays account assets, total value, selection, and permitted asset actions.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Asset records, currency, edit permission, selection, and callbacks.
+ * @returns The interactive asset table.
+ */
 export const AssetTable = ({
 	assets,
 	currency,

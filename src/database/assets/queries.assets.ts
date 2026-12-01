@@ -1,8 +1,8 @@
+import { getSql } from "#/database/client";
 import {
 	INCOME_COLUMNS,
 	type IncomeRow,
 } from "#/database/incomes/queries.incomes";
-import { getSql } from "#/db";
 
 /**
  * Row shape returned by the asset queries.
@@ -10,7 +10,7 @@ import { getSql } from "#/db";
  *   number (see IncomeRow).
  * - `acquired_on` is 'YYYY-MM-DD' text so it isn't shifted by the server's
  *   timezone when parsed into a JS Date.
- * - category/description/acquired_on come from db/003_assets.sql.
+ * - category/description/acquired_on come from db/migrations/003_assets.sql.
  */
 export interface AssetRow {
 	id: string;

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { ProfileCard } from "#/components/settings/profile-card";
 import {
 	Card,
 	CardContent,
@@ -19,6 +20,12 @@ import {
 	SUPPORTED_CURRENCIES,
 } from "#/lib/currency";
 import {
+	FONT_FAMILY_OPTIONS,
+	type FontFamily,
+	getSavedFontFamily,
+	setFontFamily,
+} from "#/lib/font-family";
+import {
 	getSavedTextSize,
 	setTextSize,
 	TEXT_SIZE_OPTIONS,
@@ -26,17 +33,21 @@ import {
 } from "#/lib/text-size";
 import { THEME_OPTIONS } from "#/lib/theme";
 
+/** Route configuration for profile, currency, and appearance preferences. */
 export const Route = createFileRoute("/settings/")({
 	component: SettingsPage,
 });
 
+/** Composes the profile, currency, and appearance preference controls. */
 function SettingsPage() {
 	return (
 		<div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-8">
 			<h1 className="text-3xl font-bold">Settings</h1>
 			<AppearanceCard />
 			<TextSizeCard />
+			<FontFamilyCard />
 			<CurrencyCard />
+			<ProfileCard />
 		</div>
 	);
 }
@@ -96,6 +107,56 @@ function CurrencyCard() {
 	);
 }
 
+function FontFamilyCard() {
+	const [selected, setSelected] = useState<FontFamily>();
+	useEffect(() => setSelected(getSavedFontFamily()), []);
+
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>Font family</CardTitle>
+				<CardDescription>Choose a font style for this device.</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<fieldset>
+					<legend className="sr-only">Font family</legend>
+					<div className="grid grid-cols-3 gap-3">
+						{FONT_FAMILY_OPTIONS.map(({ value, label }) => (
+							<label
+								key={value}
+								className="flex cursor-pointer flex-col items-center rounded-lg border p-4 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-checked:border-primary has-checked:bg-accent has-checked:text-accent-foreground has-focus-visible:ring-2 has-focus-visible:ring-ring"
+							>
+								<input
+									type="radio"
+									name="font-family"
+									value={value}
+									checked={selected === value}
+									onChange={() => {
+										setFontFamily(value);
+										setSelected(value);
+									}}
+									className="sr-only"
+								/>
+								<span
+									className={
+										value === "serif"
+											? "font-serif"
+											: value === "mono"
+												? "font-mono"
+												: "font-sans"
+									}
+								>
+									{label}
+								</span>
+							</label>
+						))}
+					</div>
+				</fieldset>
+			</CardContent>
+		</Card>
+	);
+}
+
 function TextSizeCard() {
 	// The saved size lives in this browser, so only read it after hydration
 	// (same reason as the theme card below).
@@ -112,8 +173,8 @@ function TextSizeCard() {
 			<CardHeader>
 				<CardTitle>Text size</CardTitle>
 				<CardDescription>
-					Make text and spacing smaller or larger across the site. Saved on
-					this device.
+					Make text and spacing smaller or larger across the site. Saved on this
+					device.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>

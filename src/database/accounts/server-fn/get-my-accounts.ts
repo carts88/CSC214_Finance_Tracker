@@ -3,7 +3,7 @@ import {
 	ensurePersonalAccount,
 	getUserAccounts,
 } from "#/database/accounts/queries.accounts";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 /**
  * Returns the signed-in user's finance accounts. On a user's first call this

@@ -18,6 +18,15 @@ interface IAssetFormSheet {
 	onClose: () => void;
 }
 
+/**
+ * Opens the asset form for creating a record or editing an existing one.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account, open state, optional asset record, and close callback.
+ * @returns The asset editor sheet.
+ */
 export function AssetFormSheet({
 	account,
 	open,

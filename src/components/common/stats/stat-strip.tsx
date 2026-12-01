@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Skeleton } from "#/components/ui/skeleton";
-import { cn } from "#/lib/utils";
+import { cn } from "#/lib/cn";
 import { TONES, type Tone } from "./tones";
 
 export interface StatStripItem {

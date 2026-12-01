@@ -32,6 +32,15 @@ interface IAssetsCard {
 	onSelectedChange: (selected: Set<string>) => void;
 }
 
+/**
+ * Loads and manages an account's assets, including sales and undo actions.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account and selection state shared with the asset table.
+ * @returns The asset card with its records, editor, and available actions.
+ */
 export function AssetsCard({
 	account,
 	selected,

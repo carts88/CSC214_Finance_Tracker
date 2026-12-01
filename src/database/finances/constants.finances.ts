@@ -8,6 +8,12 @@ export type ScheduleWindow = (typeof SCHEDULE_WINDOWS)[number];
 /** Summary column holding a window's total, e.g. 'next_30_days'. */
 export type ScheduleWindowKey = `next_${ScheduleWindow}_days`;
 
+/**
+ * Returns the summary-property key for a scheduled-expense look-ahead window.
+ *
+ * @param days Number of days in the supported window.
+ * @returns The matching key, such as `next_30_days`.
+ */
 export function scheduleWindowKey(days: ScheduleWindow): ScheduleWindowKey {
 	return `next_${days}_days`;
 }

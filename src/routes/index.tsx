@@ -24,10 +24,12 @@ import { HeaderActions } from "#/components/navigation/header-actions";
 import { canWrite } from "#/database/accounts/roles";
 import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
 import { useTransactionSelection } from "#/hooks/use-transaction-selection";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 
+/** Route configuration for the signed-in user's finance dashboard. */
 export const Route = createFileRoute("/")({ component: Dashboard });
 
+/** Renders account-scoped finance summaries and dashboard actions. */
 function Dashboard() {
 	const navigate = useNavigate();
 	const { data: session, isFetching } = useSession(authClient);
@@ -48,6 +50,7 @@ function Dashboard() {
 	/** Rows checked in each table; deleted together from the toolbar. */
 	const selection = useTransactionSelection();
 
+	/** Clears transaction selection when switching to another account. */
 	function switchAccount(id: string) {
 		setSelectedId(id);
 		selection.clear();

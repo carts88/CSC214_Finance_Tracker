@@ -28,11 +28,18 @@ export const CURRENCY_LABELS: Record<CurrencyCode, string> = {
 
 export const DEFAULT_CURRENCY: CurrencyCode = "USD";
 
+/** Validates currency codes supported by the application's formatters. */
 export const currencySchema = z.enum(SUPPORTED_CURRENCIES);
 
 /** Any ISO 4217-shaped code, e.g. an account's `base_currency`. */
 export const currencyCodeSchema = z.string().regex(/^[A-Z]{3}$/);
 
+/**
+ * Checks whether a currency code is supported by the application's UI.
+ *
+ * @param code Currency code to check.
+ * @returns True if the code is in {@link SUPPORTED_CURRENCIES}.
+ */
 export function isSupportedCurrency(code: string): code is CurrencyCode {
 	return (SUPPORTED_CURRENCIES as readonly string[]).includes(code);
 }

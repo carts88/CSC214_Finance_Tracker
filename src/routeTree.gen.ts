@@ -10,18 +10,33 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountInvitationRouteImport } from './routes/account-invitation'
+import { Route as AccountsIndexRouteImport } from './routes/accounts/index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiMeRouteImport } from './routes/api/me'
 import { Route as AssetManagementIndexRouteImport } from './routes/asset-management/index'
 import { Route as AuthPathRouteImport } from './routes/auth.$path'
 import { Route as FinanceManagementIndexRouteImport } from './routes/finance-management/index'
+import { Route as GoalsManagementIndexRouteImport } from './routes/goals-management/index'
+import { Route as LoansIndexRouteImport } from './routes/loans/index'
 import { Route as ReportsIndexRouteImport } from './routes/reports/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as SubscriptionsIndexRouteImport } from './routes/subscriptions/index'
 import { Route as TransactionsIndexRouteImport } from './routes/transactions/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountInvitationRoute = AccountInvitationRouteImport.update({
+  id: '/account-invitation',
+  path: '/account-invitation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountsIndexRoute = AccountsIndexRouteImport.update({
+  id: '/accounts/',
+  path: '/accounts/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHealthRoute = ApiHealthRouteImport.update({
@@ -49,6 +64,16 @@ const FinanceManagementIndexRoute = FinanceManagementIndexRouteImport.update({
   path: '/finance-management/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GoalsManagementIndexRoute = GoalsManagementIndexRouteImport.update({
+  id: '/goals-management/',
+  path: '/goals-management/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoansIndexRoute = LoansIndexRouteImport.update({
+  id: '/loans/',
+  path: '/loans/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ReportsIndexRoute = ReportsIndexRouteImport.update({
   id: '/reports/',
   path: '/reports/',
@@ -59,6 +84,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
   path: '/settings/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SubscriptionsIndexRoute = SubscriptionsIndexRouteImport.update({
+  id: '/subscriptions/',
+  path: '/subscriptions/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TransactionsIndexRoute = TransactionsIndexRouteImport.update({
   id: '/transactions/',
   path: '/transactions/',
@@ -67,83 +97,118 @@ const TransactionsIndexRoute = TransactionsIndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account-invitation': typeof AccountInvitationRoute
   '/api/health': typeof ApiHealthRoute
   '/api/me': typeof ApiMeRoute
   '/auth/$path': typeof AuthPathRoute
+  '/accounts/': typeof AccountsIndexRoute
   '/asset-management/': typeof AssetManagementIndexRoute
   '/finance-management/': typeof FinanceManagementIndexRoute
+  '/goals-management/': typeof GoalsManagementIndexRoute
+  '/loans/': typeof LoansIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/subscriptions/': typeof SubscriptionsIndexRoute
   '/transactions/': typeof TransactionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/account-invitation': typeof AccountInvitationRoute
   '/api/health': typeof ApiHealthRoute
   '/api/me': typeof ApiMeRoute
   '/auth/$path': typeof AuthPathRoute
+  '/accounts': typeof AccountsIndexRoute
   '/asset-management': typeof AssetManagementIndexRoute
   '/finance-management': typeof FinanceManagementIndexRoute
+  '/goals-management': typeof GoalsManagementIndexRoute
+  '/loans': typeof LoansIndexRoute
   '/reports': typeof ReportsIndexRoute
   '/settings': typeof SettingsIndexRoute
+  '/subscriptions': typeof SubscriptionsIndexRoute
   '/transactions': typeof TransactionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account-invitation': typeof AccountInvitationRoute
   '/api/health': typeof ApiHealthRoute
   '/api/me': typeof ApiMeRoute
   '/auth/$path': typeof AuthPathRoute
+  '/accounts/': typeof AccountsIndexRoute
   '/asset-management/': typeof AssetManagementIndexRoute
   '/finance-management/': typeof FinanceManagementIndexRoute
+  '/goals-management/': typeof GoalsManagementIndexRoute
+  '/loans/': typeof LoansIndexRoute
   '/reports/': typeof ReportsIndexRoute
   '/settings/': typeof SettingsIndexRoute
+  '/subscriptions/': typeof SubscriptionsIndexRoute
   '/transactions/': typeof TransactionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/account-invitation'
     | '/api/health'
     | '/api/me'
     | '/auth/$path'
+    | '/accounts/'
     | '/asset-management/'
     | '/finance-management/'
+    | '/goals-management/'
+    | '/loans/'
     | '/reports/'
     | '/settings/'
+    | '/subscriptions/'
     | '/transactions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/account-invitation'
     | '/api/health'
     | '/api/me'
     | '/auth/$path'
+    | '/accounts'
     | '/asset-management'
     | '/finance-management'
+    | '/goals-management'
+    | '/loans'
     | '/reports'
     | '/settings'
+    | '/subscriptions'
     | '/transactions'
   id:
     | '__root__'
     | '/'
+    | '/account-invitation'
     | '/api/health'
     | '/api/me'
     | '/auth/$path'
+    | '/accounts/'
     | '/asset-management/'
     | '/finance-management/'
+    | '/goals-management/'
+    | '/loans/'
     | '/reports/'
     | '/settings/'
+    | '/subscriptions/'
     | '/transactions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountInvitationRoute: typeof AccountInvitationRoute
   ApiHealthRoute: typeof ApiHealthRoute
   ApiMeRoute: typeof ApiMeRoute
   AuthPathRoute: typeof AuthPathRoute
+  AccountsIndexRoute: typeof AccountsIndexRoute
   AssetManagementIndexRoute: typeof AssetManagementIndexRoute
   FinanceManagementIndexRoute: typeof FinanceManagementIndexRoute
+  GoalsManagementIndexRoute: typeof GoalsManagementIndexRoute
+  LoansIndexRoute: typeof LoansIndexRoute
   ReportsIndexRoute: typeof ReportsIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
+  SubscriptionsIndexRoute: typeof SubscriptionsIndexRoute
   TransactionsIndexRoute: typeof TransactionsIndexRoute
 }
 
@@ -154,6 +219,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account-invitation': {
+      id: '/account-invitation'
+      path: '/account-invitation'
+      fullPath: '/account-invitation'
+      preLoaderRoute: typeof AccountInvitationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accounts/': {
+      id: '/accounts/'
+      path: '/accounts'
+      fullPath: '/accounts/'
+      preLoaderRoute: typeof AccountsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/health': {
@@ -191,6 +270,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FinanceManagementIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/goals-management/': {
+      id: '/goals-management/'
+      path: '/goals-management'
+      fullPath: '/goals-management/'
+      preLoaderRoute: typeof GoalsManagementIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/loans/': {
+      id: '/loans/'
+      path: '/loans'
+      fullPath: '/loans/'
+      preLoaderRoute: typeof LoansIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reports/': {
       id: '/reports/'
       path: '/reports'
@@ -205,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/subscriptions/': {
+      id: '/subscriptions/'
+      path: '/subscriptions'
+      fullPath: '/subscriptions/'
+      preLoaderRoute: typeof SubscriptionsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/transactions/': {
       id: '/transactions/'
       path: '/transactions'
@@ -217,13 +317,18 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountInvitationRoute: AccountInvitationRoute,
   ApiHealthRoute: ApiHealthRoute,
   ApiMeRoute: ApiMeRoute,
   AuthPathRoute: AuthPathRoute,
+  AccountsIndexRoute: AccountsIndexRoute,
   AssetManagementIndexRoute: AssetManagementIndexRoute,
   FinanceManagementIndexRoute: FinanceManagementIndexRoute,
+  GoalsManagementIndexRoute: GoalsManagementIndexRoute,
+  LoansIndexRoute: LoansIndexRoute,
   ReportsIndexRoute: ReportsIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
+  SubscriptionsIndexRoute: SubscriptionsIndexRoute,
   TransactionsIndexRoute: TransactionsIndexRoute,
 }
 export const routeTree = rootRouteImport

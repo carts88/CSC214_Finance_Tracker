@@ -13,6 +13,15 @@ interface IAccountPicker {
 	onChange: (accountId: string) => void;
 }
 
+/**
+ * Lets the user choose which finance account is active on the current page.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Available accounts, selected identifier, and selection callback.
+ * @returns The account selection control.
+ */
 export function AccountPicker({ accounts, value, onChange }: IAccountPicker) {
 	return (
 		<Select value={value} onValueChange={onChange}>

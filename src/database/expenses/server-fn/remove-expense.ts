@@ -5,7 +5,7 @@ import {
 	WRITE_ROLES,
 } from "#/database/accounts/queries.account-access";
 import { removeUserExpense } from "#/database/expenses/queries.expenses";
-import { authMiddleware } from "#/lib/auth-middleware";
+import { authMiddleware } from "#/lib/auth/middleware";
 
 const removeExpenseInput = z.object({
 	accountId: z.uuid(),

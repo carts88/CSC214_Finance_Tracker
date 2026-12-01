@@ -12,12 +12,14 @@ import { HeaderActions } from "#/components/navigation/header-actions";
 import { Button } from "#/components/ui/button";
 import { canWrite } from "#/database/accounts/roles";
 import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 
+/** Route configuration for listing and managing account assets. */
 export const Route = createFileRoute("/asset-management/")({
 	component: AssetManagementPage,
 });
 
+/** Lists account assets and coordinates adding or deleting selected assets. */
 function AssetManagementPage() {
 	const navigate = useNavigate();
 	const { data: session, isFetching } = useSession(authClient);
@@ -35,6 +37,7 @@ function AssetManagementPage() {
 	/** Rows checked in the table; deleted together from the toolbar. */
 	const [selected, setSelected] = useState<Set<string>>(() => new Set());
 
+	/** Clears selected asset rows so a selection cannot carry across accounts. */
 	function switchAccount(id: string) {
 		setSelectedId(id);
 		setSelected(new Set());

@@ -1,6 +1,6 @@
 import { Gem, type LucideIcon, Minus, Plus } from "lucide-react";
 import { Button } from "#/components/ui/button";
-import { cn } from "#/lib/utils";
+import { cn } from "#/lib/cn";
 import { TONES, type Tone } from "./stats/tones";
 
 interface IAddTransactionButtons {

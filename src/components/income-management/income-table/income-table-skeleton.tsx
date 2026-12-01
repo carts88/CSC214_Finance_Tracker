@@ -1,5 +1,13 @@
 import { Skeleton } from "#/components/ui/skeleton";
 
+/**
+ * Shows placeholder rows while the income table is loading.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @returns The income table loading skeleton.
+ */
 export function IncomeTableSkeleton() {
 	return (
 		<div className="flex flex-col gap-3">

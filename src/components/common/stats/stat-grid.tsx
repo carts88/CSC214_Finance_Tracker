@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "#/lib/utils";
+import { cn } from "#/lib/cn";
 
 /**
  * Column counts on large screens (Tailwind needs literal classes). Four

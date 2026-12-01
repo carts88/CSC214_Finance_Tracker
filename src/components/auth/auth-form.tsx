@@ -1,346 +1,404 @@
-"use client"
+"use client";
 
 import {
-  type AdditionalField as AdditionalFieldConfig,
-  type AdditionalFieldFormValue,
-  DEFAULT_ADDITIONAL_FIELD_VALIDATION_DEBOUNCE_MS,
-  getFormFieldErrors,
-  normalizeAuthFormServerError,
-  validateAdditionalFieldRequired,
-  validateAdditionalFieldValue
-} from "@better-auth-ui/core"
+	type AdditionalField as AdditionalFieldConfig,
+	type AdditionalFieldFormValue,
+	DEFAULT_ADDITIONAL_FIELD_VALIDATION_DEBOUNCE_MS,
+	getFormFieldErrors,
+	normalizeAuthFormServerError,
+	validateAdditionalFieldRequired,
+	validateAdditionalFieldValue,
+} from "@better-auth-ui/core";
 import {
-  type AnyFormApi,
-  createFormHook,
-  createFormHookContexts
-} from "@tanstack/react-form"
+	type AnyFormApi,
+	createFormHook,
+	createFormHookContexts,
+} from "@tanstack/react-form";
 import {
-  type ComponentProps,
-  type FormEvent,
-  type ReactNode,
-  useRef
-} from "react"
+	type ComponentProps,
+	type FormEvent,
+	type ReactNode,
+	useRef,
+} from "react";
 
-import { Button } from "#/components/ui/button.tsx"
+import { Button } from "#/components/ui/button.tsx";
 import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldLabel
-} from "#/components/ui/field.tsx"
-import { Input } from "#/components/ui/input.tsx"
-import { Spinner } from "#/components/ui/spinner.tsx"
-import { AdditionalField, type AdditionalFieldProps } from "./additional-field"
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "#/components/ui/field.tsx";
+import { Input } from "#/components/ui/input.tsx";
+import { Spinner } from "#/components/ui/spinner.tsx";
+import { AdditionalField, type AdditionalFieldProps } from "./additional-field";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
-  createFormHookContexts()
+	createFormHookContexts();
 
-const DEFAULT_AUTH_FORM_SERVER_ERROR = "Unable to submit this form. Try again."
+const DEFAULT_AUTH_FORM_SERVER_ERROR = "Unable to submit this form. Try again.";
 
+/**
+ * Moves keyboard focus to the first invalid control after validation.
+ *
+ * @param form Form element containing the invalid controls.
+ */
 export function focusFirstInvalidAuthFormControl(form: HTMLFormElement) {
-  requestAnimationFrame(() => {
-    form
-      .querySelector<HTMLElement>(
-        '[aria-invalid="true"]:not([disabled]), :invalid:not([disabled])'
-      )
-      ?.focus()
-  })
+	requestAnimationFrame(() => {
+		form
+			.querySelector<HTMLElement>(
+				'[aria-invalid="true"]:not([disabled]), :invalid:not([disabled])',
+			)
+			?.focus();
+	});
 }
 
 function AuthFormFieldError() {
-  const field = useFieldContext<unknown>()
-  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+	const field = useFieldContext<unknown>();
+	const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid;
 
-  if (!isInvalid) return null
+	if (!isInvalid) return null;
 
-  const errors = getFormFieldErrors(field.state.meta.errors)
+	const errors = getFormFieldErrors(field.state.meta.errors);
 
-  return errors.length > 0 ? <FieldError errors={errors} /> : null
+	return errors.length > 0 ? <FieldError errors={errors} /> : null;
 }
 
 function AuthFormServerError() {
-  const form = useFormContext()
+	const form = useFormContext();
 
-  return (
-    <form.Subscribe selector={(state) => state.errorMap.onServer}>
-      {(error) => {
-        const formError =
-          error && typeof error === "object" && "form" in error
-            ? error.form
-            : error
-        const errors = getFormFieldErrors(formError ? [formError] : [])
-        return errors.length > 0 ? <FieldError errors={errors} /> : null
-      }}
-    </form.Subscribe>
-  )
+	return (
+		<form.Subscribe selector={(state) => state.errorMap.onServer}>
+			{(error) => {
+				const formError =
+					error && typeof error === "object" && "form" in error
+						? error.form
+						: error;
+				const errors = getFormFieldErrors(formError ? [formError] : []);
+				return errors.length > 0 ? <FieldError errors={errors} /> : null;
+			}}
+		</form.Subscribe>
+	);
 }
 
+/**
+ * Normalizes an authentication failure and places it in the form's server error map.
+ *
+ * @param form Form receiving the error.
+ * @param error Error value returned by the authentication action.
+ * @param fallbackMessage Message to show when the error has no usable text.
+ */
 export function setAuthFormServerError(
-  form: AnyFormApi,
-  error: unknown,
-  fallbackMessage: string
+	form: AnyFormApi,
+	error: unknown,
+	fallbackMessage: string,
 ) {
-  const normalized = normalizeAuthFormServerError(error, fallbackMessage)
-  form.setErrorMap({
-    onServer: {
-      fields: normalized.fields ?? {},
-      form: normalized.form
-    }
-  })
+	const normalized = normalizeAuthFormServerError(error, fallbackMessage);
+	form.setErrorMap({
+		onServer: {
+			fields: normalized.fields ?? {},
+			form: normalized.form,
+		},
+	});
 }
 
+/**
+ * Clears the server-level authentication error from a form.
+ *
+ * @param form Form whose server error should be cleared.
+ */
 export function clearAuthFormServerError(form: AnyFormApi) {
-  form.setErrorMap({ onServer: { fields: {} } })
+	form.setErrorMap({ onServer: { fields: {} } });
 }
 
+/**
+ * Clears a server error from one field before the user edits that field.
+ *
+ * @param form Form containing the field.
+ * @param fieldName Name of the field being edited.
+ */
 export function clearAuthFormFieldServerError(
-  form: AnyFormApi,
-  fieldName: string
+	form: AnyFormApi,
+	fieldName: string,
 ) {
-  form.setErrorMap({ onServer: undefined })
-  if (!fieldName) return
+	form.setErrorMap({ onServer: undefined });
+	if (!fieldName) return;
 
-  const fieldMeta = form.getFieldMeta(fieldName as never)
-  if (!fieldMeta?.errorMap.onServer) return
+	const fieldMeta = form.getFieldMeta(fieldName as never);
+	if (!fieldMeta?.errorMap.onServer) return;
 
-  form.setFieldMeta(fieldName as never, (current = fieldMeta) => ({
-    ...current,
-    errorMap: { ...current.errorMap, onServer: undefined },
-    errorSourceMap: { ...current.errorSourceMap, onServer: undefined }
-  }))
+	form.setFieldMeta(fieldName as never, (current = fieldMeta) => ({
+		...current,
+		errorMap: { ...current.errorMap, onServer: undefined },
+		errorSourceMap: { ...current.errorSourceMap, onServer: undefined },
+	}));
 }
 
+/**
+ * Runs an authentication action and maps failures into the form error state.
+ *
+ * @param form Form whose server error state is managed.
+ * @param action Asynchronous authentication action to execute.
+ * @param serverErrorMessage Fallback message for an unrecognized failure.
+ * @returns True when the action succeeds; otherwise false.
+ */
 export async function runAuthFormAction(
-  form: AnyFormApi,
-  action: () => Promise<unknown>,
-  serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR
+	form: AnyFormApi,
+	action: () => Promise<unknown>,
+	serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR,
 ) {
-  clearAuthFormServerError(form)
-  try {
-    await action()
-    return true
-  } catch (error) {
-    if (!form.state.errorMap.onServer) {
-      setAuthFormServerError(form, error, serverErrorMessage)
-    }
-    return false
-  }
+	clearAuthFormServerError(form);
+	try {
+		await action();
+		return true;
+	} catch (error) {
+		if (!form.state.errorMap.onServer) {
+			setAuthFormServerError(form, error, serverErrorMessage);
+		}
+		return false;
+	}
 }
 
+/**
+ * Submits a form and presents any server-side failure in its error state.
+ *
+ * @param form Form to validate and submit.
+ * @param serverErrorMessage Fallback message for an unrecognized failure.
+ * @returns True when submission is valid; otherwise false.
+ */
 export async function submitAuthForm(
-  form: AnyFormApi,
-  serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR
+	form: AnyFormApi,
+	serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR,
 ) {
-  clearAuthFormServerError(form)
-  try {
-    await form.handleSubmit()
-    return form.state.isValid
-  } catch (error) {
-    if (!form.state.errorMap.onServer) {
-      setAuthFormServerError(form, error, serverErrorMessage)
-    }
-    return false
-  }
+	clearAuthFormServerError(form);
+	try {
+		await form.handleSubmit();
+		return form.state.isValid;
+	} catch (error) {
+		if (!form.state.errorMap.onServer) {
+			setAuthFormServerError(form, error, serverErrorMessage);
+		}
+		return false;
+	}
 }
 
 type AuthFormRootProps = Omit<ComponentProps<"form">, "onSubmit"> & {
-  onBeforeSubmit?: () => void
-  serverErrorMessage?: string
-}
+	onBeforeSubmit?: () => void;
+	serverErrorMessage?: string;
+};
 
 function AuthFormRoot({
-  children,
-  onBeforeSubmit,
-  onInput,
-  serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR,
-  ...props
+	children,
+	onBeforeSubmit,
+	onInput,
+	serverErrorMessage = DEFAULT_AUTH_FORM_SERVER_ERROR,
+	...props
 }: AuthFormRootProps) {
-  const form = useFormContext()
-  const submittingRef = useRef(false)
+	const form = useFormContext();
+	const submittingRef = useRef(false);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (submittingRef.current || form.state.isSubmitting) return
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		event.preventDefault();
+		if (submittingRef.current || form.state.isSubmitting) return;
 
-    const formElement = event.currentTarget
-    onBeforeSubmit?.()
-    submittingRef.current = true
-    try {
-      const isValid = await submitAuthForm(form, serverErrorMessage)
-      if (!isValid) focusFirstInvalidAuthFormControl(formElement)
-    } finally {
-      submittingRef.current = false
-    }
-  }
+		const formElement = event.currentTarget;
+		onBeforeSubmit?.();
+		submittingRef.current = true;
+		try {
+			const isValid = await submitAuthForm(form, serverErrorMessage);
+			if (!isValid) focusFirstInvalidAuthFormControl(formElement);
+		} finally {
+			submittingRef.current = false;
+		}
+	}
 
-  return (
-    <form
-      {...props}
-      onInvalid={(event) =>
-        focusFirstInvalidAuthFormControl(event.currentTarget)
-      }
-      onInput={(event) => {
-        const target = event.target
-        const fieldName =
-          target instanceof HTMLInputElement ||
-          target instanceof HTMLSelectElement ||
-          target instanceof HTMLTextAreaElement
-            ? target.name
-            : ""
-        clearAuthFormFieldServerError(form, fieldName)
-        onInput?.(event)
-      }}
-      onSubmit={submit}
-    >
-      {children}
-    </form>
-  )
+	return (
+		<form
+			{...props}
+			onInvalid={(event) =>
+				focusFirstInvalidAuthFormControl(event.currentTarget)
+			}
+			onInput={(event) => {
+				const target = event.target;
+				const fieldName =
+					target instanceof HTMLInputElement ||
+					target instanceof HTMLSelectElement ||
+					target instanceof HTMLTextAreaElement
+						? target.name
+						: "";
+				clearAuthFormFieldServerError(form, fieldName);
+				onInput?.(event);
+			}}
+			onSubmit={submit}
+		>
+			{children}
+		</form>
+	);
 }
 
 type AuthFormTextFieldProps = Omit<
-  ComponentProps<typeof Input>,
-  "name" | "onBlur" | "onChange" | "value"
+	ComponentProps<typeof Input>,
+	"name" | "onBlur" | "onChange" | "value"
 > & {
-  description?: ReactNode
-  label: ReactNode
-}
+	description?: ReactNode;
+	label: ReactNode;
+};
 
 function AuthFormTextField({
-  description,
-  id,
-  label,
-  ...props
+	description,
+	id,
+	label,
+	...props
 }: AuthFormTextFieldProps) {
-  const field = useFieldContext<string>()
-  const form = useFormContext()
-  const isInvalid = isAuthFormFieldInvalid(field.state.meta)
-  const inputId = id ?? field.name
+	const field = useFieldContext<string>();
+	const form = useFormContext();
+	const isInvalid = isAuthFormFieldInvalid(field.state.meta);
+	const inputId = id ?? field.name;
 
-  return (
-    <Field data-invalid={isInvalid}>
-      <FieldLabel htmlFor={inputId}>{label}</FieldLabel>
-      <Input
-        {...props}
-        aria-busy={field.state.meta.isValidating || undefined}
-        aria-invalid={isInvalid}
-        id={inputId}
-        name={field.name}
-        onBlur={field.handleBlur}
-        onChange={(event) => {
-          clearAuthFormFieldServerError(form, field.name)
-          field.handleChange(event.target.value)
-        }}
-        value={field.state.value}
-      />
-      {description ? <FieldDescription>{description}</FieldDescription> : null}
-      <AuthFormFieldError />
-    </Field>
-  )
+	return (
+		<Field data-invalid={isInvalid}>
+			<FieldLabel htmlFor={inputId}>{label}</FieldLabel>
+			<Input
+				{...props}
+				aria-busy={field.state.meta.isValidating || undefined}
+				aria-invalid={isInvalid}
+				id={inputId}
+				name={field.name}
+				onBlur={field.handleBlur}
+				onChange={(event) => {
+					clearAuthFormFieldServerError(form, field.name);
+					field.handleChange(event.target.value);
+				}}
+				value={field.state.value}
+			/>
+			{description ? <FieldDescription>{description}</FieldDescription> : null}
+			<AuthFormFieldError />
+		</Field>
+	);
 }
 
 function AuthFormSubmitButton({
-  children,
-  disabled,
-  isPending,
-  ...props
+	children,
+	disabled,
+	isPending,
+	...props
 }: ComponentProps<typeof Button> & { isPending?: boolean }) {
-  const form = useFormContext()
+	const form = useFormContext();
 
-  return (
-    <form.Subscribe
-      selector={(state) => [state.isSubmitting, state.isValidating] as const}
-    >
-      {([isSubmitting, isValidating]) => (
-        <Button
-          {...props}
-          aria-busy={isPending || isSubmitting || undefined}
-          aria-disabled={
-            disabled || isPending || isSubmitting || isValidating || undefined
-          }
-          disabled={disabled || isPending || isSubmitting || isValidating}
-          type="submit"
-        >
-          {isPending || isSubmitting ? (
-            <Spinner data-icon="inline-start" />
-          ) : null}
-          {children}
-        </Button>
-      )}
-    </form.Subscribe>
-  )
+	return (
+		<form.Subscribe
+			selector={(state) => [state.isSubmitting, state.isValidating] as const}
+		>
+			{([isSubmitting, isValidating]) => (
+				<Button
+					{...props}
+					aria-busy={isPending || isSubmitting || undefined}
+					aria-disabled={
+						disabled || isPending || isSubmitting || isValidating || undefined
+					}
+					disabled={disabled || isPending || isSubmitting || isValidating}
+					type="submit"
+				>
+					{isPending || isSubmitting ? (
+						<Spinner data-icon="inline-start" />
+					) : null}
+					{children}
+				</Button>
+			)}
+		</form.Subscribe>
+	);
 }
 
 type AuthFormAdditionalFieldProps = Omit<
-  AdditionalFieldProps,
-  "errors" | "isInvalid" | "name" | "onBlur" | "onChange" | "value"
->
+	AdditionalFieldProps,
+	"errors" | "isInvalid" | "name" | "onBlur" | "onChange" | "value"
+>;
 
 function AuthFormAdditionalField(props: AuthFormAdditionalFieldProps) {
-  const field = useFieldContext<AdditionalFieldFormValue>()
-  const form = useFormContext()
-  const isInvalid = isAuthFormFieldInvalid(field.state.meta)
+	const field = useFieldContext<AdditionalFieldFormValue>();
+	const form = useFormContext();
+	const isInvalid = isAuthFormFieldInvalid(field.state.meta);
 
-  return (
-    <AdditionalField
-      {...props}
-      errors={
-        isInvalid ? getFormFieldErrors(field.state.meta.errors) : undefined
-      }
-      isInvalid={isInvalid}
-      name={field.name}
-      onBlur={field.handleBlur}
-      onChange={(value) => {
-        clearAuthFormFieldServerError(form, field.name)
-        field.handleChange(value)
-      }}
-      value={field.state.value}
-    />
-  )
+	return (
+		<AdditionalField
+			{...props}
+			errors={
+				isInvalid ? getFormFieldErrors(field.state.meta.errors) : undefined
+			}
+			isInvalid={isInvalid}
+			name={field.name}
+			onBlur={field.handleBlur}
+			onChange={(value) => {
+				clearAuthFormFieldServerError(form, field.name);
+				field.handleChange(value);
+			}}
+			value={field.state.value}
+		/>
+	);
 }
 
+/**
+ * Form hooks and wrappers configured with the shared authentication controls.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ */
 export const {
-  useAppForm: useAuthForm,
-  withFieldGroup: withAuthFieldGroup,
-  withForm: withAuthForm
+	useAppForm: useAuthForm,
+	withFieldGroup: withAuthFieldGroup,
+	withForm: withAuthForm,
 } = createFormHook({
-  fieldComponents: {
-    AuthFormAdditionalField,
-    AuthFormFieldError,
-    AuthFormTextField
-  },
-  fieldContext,
-  formComponents: {
-    AuthFormRoot,
-    AuthFormServerError,
-    AuthFormSubmitButton
-  },
-  formContext
-})
+	fieldComponents: {
+		AuthFormAdditionalField,
+		AuthFormFieldError,
+		AuthFormTextField,
+	},
+	fieldContext,
+	formComponents: {
+		AuthFormRoot,
+		AuthFormServerError,
+		AuthFormSubmitButton,
+	},
+	formContext,
+});
 
+/**
+ * Determines whether a touched authentication field currently has errors.
+ *
+ * @param state Field touched and validity state.
+ * @returns True when the field was touched and is invalid.
+ */
 export function isAuthFormFieldInvalid({
-  isTouched,
-  isValid
+	isTouched,
+	isValid,
 }: {
-  isTouched: boolean
-  isValid: boolean
+	isTouched: boolean;
+	isValid: boolean;
 }) {
-  return isTouched && !isValid
+	return isTouched && !isValid;
 }
 
+/**
+ * Builds change validators for a configurable authentication form field.
+ *
+ * @param field Field definition and optional asynchronous validator.
+ * @param requiredMessage Message used when a required value is missing.
+ * @returns Validator options suitable for a TanStack Form field.
+ */
 export function getAuthAdditionalFieldValidators(
-  field: AdditionalFieldConfig,
-  requiredMessage: string
+	field: AdditionalFieldConfig,
+	requiredMessage: string,
 ) {
-  return {
-    onChange: ({ value }: { value: AdditionalFieldFormValue }) =>
-      validateAdditionalFieldRequired(field, value, requiredMessage),
-    onChangeAsync: field.validate
-      ? ({ value }: { value: AdditionalFieldFormValue }) =>
-          validateAdditionalFieldValue(field, value)
-      : undefined,
-    onChangeAsyncDebounceMs: field.validate
-      ? (field.validateDebounceMs ??
-        DEFAULT_ADDITIONAL_FIELD_VALIDATION_DEBOUNCE_MS)
-      : undefined
-  }
+	return {
+		onChange: ({ value }: { value: AdditionalFieldFormValue }) =>
+			validateAdditionalFieldRequired(field, value, requiredMessage),
+		onChangeAsync: field.validate
+			? ({ value }: { value: AdditionalFieldFormValue }) =>
+					validateAdditionalFieldValue(field, value)
+			: undefined,
+		onChangeAsyncDebounceMs: field.validate
+			? (field.validateDebounceMs ??
+				DEFAULT_ADDITIONAL_FIELD_VALIDATION_DEBOUNCE_MS)
+			: undefined,
+	};
 }

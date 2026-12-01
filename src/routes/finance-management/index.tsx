@@ -15,14 +15,14 @@ import { HeaderActions } from "#/components/navigation/header-actions";
 import { canWrite } from "#/database/accounts/roles";
 import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
 import { useTransactionSelection } from "#/hooks/use-transaction-selection";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 
-
-
+/** Route configuration for managing recurring and one-time income and expenses. */
 export const Route = createFileRoute("/finance-management/")({
 	component: ExpenseManagementPage,
 });
 
+/** Manages account income and expenses, including recurring entries. */
 function ExpenseManagementPage() {
 	const navigate = useNavigate();
 	const { data: session, isFetching } = useSession(authClient);
@@ -52,8 +52,6 @@ function ExpenseManagementPage() {
 
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-8">
-
-
 			<div className="flex flex-wrap items-center justify-between gap-4">
 				<h1 className="text-3xl font-bold">Finance Management</h1>
 				{accounts.data && accounts.data.length > 1 && account && (
@@ -63,7 +61,6 @@ function ExpenseManagementPage() {
 						onChange={switchAccount}
 					/>
 				)}
-				
 			</div>
 
 			{account && canWrite(account.role) && (

@@ -2,6 +2,14 @@ import { AssetTableSkeleton } from "#/components/asset-management/asset-table/as
 import { Card, CardContent, CardHeader } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
 
+/**
+ * Shows the placeholder layout while account assets are loading.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @returns The asset card loading skeleton.
+ */
 export function AssetsCardSkeleton() {
 	return (
 		<Card>

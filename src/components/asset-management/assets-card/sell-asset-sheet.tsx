@@ -17,6 +17,15 @@ interface ISellAssetSheet {
 	onSold: (sold: SoldAsset) => void;
 }
 
+/**
+ * Opens the sale form for an asset and returns the completed sale to its caller.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @param props Account, optional asset, close callback, and sale callback.
+ * @returns The asset sale sheet when an asset is selected.
+ */
 export function SellAssetSheet({
 	account,
 	asset,

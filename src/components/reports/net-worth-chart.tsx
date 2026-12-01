@@ -21,6 +21,7 @@ export interface NetWorthPoint {
 	netWorth: number;
 	cash: number;
 	assets: number;
+	debt: number;
 	/** A future balance from scheduled items, not what happened. */
 	projected: boolean;
 }
@@ -36,7 +37,7 @@ interface INetWorthChart {
 /**
  * Net worth at the end of each period, as a line: solid up to today, dashed
  * through projected periods. Hovering a point shows the date and the
- * cash/asset split behind it.
+ * cash/asset/debt values behind it.
  */
 export function NetWorthChart({ points, money, moneyCompact }: INetWorthChart) {
 	const actual = points.filter((p) => !p.projected);
@@ -101,6 +102,7 @@ export function NetWorthChart({ points, money, moneyCompact }: INetWorthChart) {
 						money(datum.netWorth),
 						`Cash: ${money(datum.cash)}`,
 						`Assets: ${money(datum.assets)}`,
+						`Loans: ${money(datum.debt)}`,
 					].join("\n"),
 			},
 		});

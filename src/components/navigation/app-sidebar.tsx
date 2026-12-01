@@ -16,9 +16,17 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "#/components/ui/sidebar";
-import { authClient } from "#/lib/auth-client";
+import { authClient } from "#/lib/auth/client";
 import { NAV_ITEMS } from "./navigation-config";
 
+/**
+ * Renders the primary route navigation and signed-in user's account controls.
+ *
+ * @author CSC214 Finance Tracker Team
+ * @version 1.0
+ * @since 11/30/2026
+ * @returns The responsive application sidebar.
+ */
 export function AppSidebar() {
 	const { data } = useSession(authClient);
 	const { state, isMobile, setOpenMobile } = useSidebar();

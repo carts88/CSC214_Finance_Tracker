@@ -16,6 +16,12 @@ export const DEFAULT_TEXT_SIZE: TextSize = "md";
 /** localStorage key the choice is saved under (per device, like the theme). */
 export const TEXT_SIZE_STORAGE_KEY = "text-size";
 
+/**
+ * Checks whether a value is one of the supported text-size settings.
+ *
+ * @param value Value to validate.
+ * @returns True when the value is a supported text-size key.
+ */
 export const isTextSize = (value: unknown): value is TextSize =>
 	value === "sm" || value === "md" || value === "lg";
 
