@@ -4,82 +4,77 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
-import type { SubscriptionValues } from "#/database/subscriptions/schemas.subscriptions";
-import { cancelSubscriptionFn } from "#/database/subscriptions/server-fn/cancel-subscription";
-import { getSubscriptionsFn } from "#/database/subscriptions/server-fn/get-subscriptions";
-import { removeSubscriptionFn } from "#/database/subscriptions/server-fn/remove-subscription";
-import { saveSubscriptionFn } from "#/database/subscriptions/server-fn/save-subscription";
+import type { ExpenseRow } from "#/database/expenses/queries.expenses";
+import {
+	isSubscription,
+	type SubscriptionValues,
+	subscriptionToExpense,
+} from "#/database/expenses/schemas.expenses";
+import { addExpenseFn } from "#/database/expenses/server-fn/add-expense";
+import { getExpensesFn } from "#/database/expenses/server-fn/get-expenses";
+import {
+	expenseKeys,
+	invalidateExpenses,
+	useRemoveExpense,
+	useStopRecurringExpense,
+} from "#/hooks/expenses/use-expenses";
 
-export const subscriptionKeys = {
-	list: (accountId: string) => ["subscriptions", accountId] as const,
-};
-
-/** Invalidates the cached subscription list for the specified account. */
-function invalidateSubscriptions(
-	queryClient: ReturnType<typeof useQueryClient>,
-	accountId: string,
-) {
-	return queryClient.invalidateQueries({
-		queryKey: subscriptionKeys.list(accountId),
+/**
+ * Picks the subscriptions out of an account's expenses: ones still renewing
+ * first (soonest renewal first), then ended ones, each group by name.
+ */
+function selectSubscriptions(expenses: ExpenseRow[]): ExpenseRow[] {
+	return expenses.filter(isSubscription).sort((a, b) => {
+		const aEnded = a.next_occurrence === null;
+		const bEnded = b.next_occurrence === null;
+		if (aEnded !== bEnded) return aEnded ? 1 : -1;
+		const byDate = (a.next_occurrence ?? "").localeCompare(
+			b.next_occurrence ?? "",
+		);
+		return byDate || subscriptionName(a).localeCompare(subscriptionName(b));
 	});
 }
 
+/** A subscription's display name (stored as the expense's description). */
+export function subscriptionName(expense: ExpenseRow): string {
+	return expense.description || expense.category;
+}
+
 /**
- * Loads subscriptions for the selected account.
- *
- * @param accountId Account identifier, or undefined until an account is selected.
- * @returns The query state and subscription data for the account.
+ * The account's subscriptions. Shares the expense list's cache entry, so it
+ * costs no extra request and stays in sync with expense edits.
  */
 export function useSubscriptions(accountId: string | undefined) {
 	return useQuery({
-		queryKey: subscriptionKeys.list(accountId ?? ""),
+		queryKey: expenseKeys.list(accountId ?? ""),
 		queryFn: accountId
-			? () => getSubscriptionsFn({ data: { accountId } })
+			? () => getExpensesFn({ data: { accountId } })
 			: skipToken,
+		select: selectSubscriptions,
 	});
 }
 
-/**
- * Creates or updates a subscription and refreshes the account's list.
- *
- * @param accountId Account whose subscription is being saved.
- * @returns The mutation controls and status.
- */
+/** Creates or updates a subscription (stored as a repeating expense). */
 export function useSaveSubscription(accountId: string) {
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: (values: SubscriptionValues & { subscriptionId?: string }) =>
-			saveSubscriptionFn({ data: { ...values, accountId } }),
-		onSettled: () => invalidateSubscriptions(queryClient, accountId),
+		mutationFn: ({
+			subscriptionId,
+			...values
+		}: SubscriptionValues & { subscriptionId?: string }) =>
+			addExpenseFn({
+				data: {
+					...subscriptionToExpense(values),
+					accountId,
+					expenseId: subscriptionId,
+				},
+			}),
+		onSettled: () => invalidateExpenses(queryClient, accountId),
 	});
 }
 
-/**
- * Marks a subscription as canceled and refreshes the account's list.
- *
- * @param accountId Account that owns the subscription.
- * @returns The mutation controls and status.
- */
-export function useCancelSubscription(accountId: string) {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: (subscriptionId: string) =>
-			cancelSubscriptionFn({ data: { accountId, subscriptionId } }),
-		onSettled: () => invalidateSubscriptions(queryClient, accountId),
-	});
-}
+/** Cancels a subscription: ends its series today, keeping past charges. */
+export const useCancelSubscription = useStopRecurringExpense;
 
-/**
- * Permanently removes a subscription and refreshes the account's list.
- *
- * @param accountId Account that owns the subscription.
- * @returns The mutation controls and status.
- */
-export function useRemoveSubscription(accountId: string) {
-	const queryClient = useQueryClient();
-	return useMutation({
-		mutationFn: (subscriptionId: string) =>
-			removeSubscriptionFn({ data: { accountId, subscriptionId } }),
-		onSettled: () => invalidateSubscriptions(queryClient, accountId),
-	});
-}
+/** Deletes a subscription along with all of its past charges. */
+export const useRemoveSubscription = useRemoveExpense;

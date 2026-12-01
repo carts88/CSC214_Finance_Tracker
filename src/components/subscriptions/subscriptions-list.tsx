@@ -1,12 +1,13 @@
 import { Button } from "#/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "#/components/ui/card";
-import { frequencyLabel } from "#/database/schemas.recurrence";
-import type { SubscriptionRow } from "#/database/subscriptions/queries.subscriptions";
-import type { SubscriptionFrequency } from "#/database/subscriptions/schemas.subscriptions";
+import type { ExpenseRow } from "#/database/expenses/queries.expenses";
+import { type Frequency, frequencyLabel } from "#/database/schemas.recurrence";
+import { subscriptionName } from "#/hooks/subscriptions/use-subscriptions";
 import { useMoney } from "#/hooks/use-money";
 import { formatDate } from "#/lib/utils/formatters/dates";
 
-const MONTHLY_FACTOR: Record<SubscriptionFrequency, number> = {
+const MONTHLY_FACTOR: Record<Frequency, number> = {
+	never: 0,
 	daily: 30.4375,
 	weekly: 30.4375 / 7,
 	biweekly: 30.4375 / 14,
@@ -19,11 +20,12 @@ const MONTHLY_FACTOR: Record<SubscriptionFrequency, number> = {
 };
 
 interface SubscriptionsListProps {
-	subscriptions: SubscriptionRow[];
+	/** Repeating expenses in the Subscriptions category. */
+	subscriptions: ExpenseRow[];
 	currency: string;
-	onEdit: (subscription: SubscriptionRow) => void;
-	onCancel: (subscription: SubscriptionRow) => void;
-	onDelete: (subscription: SubscriptionRow) => void;
+	onEdit: (subscription: ExpenseRow) => void;
+	onCancel: (subscription: ExpenseRow) => void;
+	onDelete: (subscription: ExpenseRow) => void;
 }
 
 /** Lists subscriptions with monthly, half-year, and annual cost estimates. */
@@ -35,7 +37,8 @@ export function SubscriptionsList({
 	onDelete,
 }: SubscriptionsListProps) {
 	const money = useMoney(currency);
-	const active = subscriptions.filter((item) => item.status === "active");
+	// Still renewing: has a charge ahead of it.
+	const active = subscriptions.filter((item) => item.next_occurrence !== null);
 
 	return (
 		<div className="flex flex-col gap-6">
@@ -76,14 +79,15 @@ export function SubscriptionsList({
 					{subscriptions.map((subscription) => {
 						const monthly =
 							subscription.amount * MONTHLY_FACTOR[subscription.frequency];
+						const isActive = subscription.next_occurrence !== null;
 						return (
 							<Card key={subscription.id}>
 								<CardHeader className="flex flex-row items-start justify-between gap-3">
 									<div>
-										<CardTitle>{subscription.name}</CardTitle>
+										<CardTitle>{subscriptionName(subscription)}</CardTitle>
 										<p className="text-sm text-muted-foreground">
 											{frequencyLabel(subscription.frequency)} ·{" "}
-											{subscription.status}
+											{isActive ? "active" : "ended"}
 										</p>
 									</div>
 									<Button
@@ -102,10 +106,15 @@ export function SubscriptionsList({
 										per charge · about {money.format(monthly)}/mo
 									</p>
 									<p className="text-sm text-muted-foreground">
-										Next renewal: {formatDate(subscription.next_renewal)}
+										{subscription.next_occurrence
+											? `Next renewal: ${formatDate(subscription.next_occurrence)}`
+											: `Ended: ${formatDate(subscription.end_date ?? subscription.occurred_on)}`}
+										{isActive &&
+											subscription.end_date &&
+											` · ends ${formatDate(subscription.end_date)}`}
 									</p>
 									<div className="flex gap-2">
-										{subscription.status === "active" && (
+										{isActive && subscription.end_date === null && (
 											<Button
 												variant="outline"
 												size="sm"

@@ -43,7 +43,7 @@ export const today = () => toText(new Date());
  * so a series that starts on Jan 31 goes Jan 31, Feb 28, Mar 31 ... rather
  * than getting stuck on the 28th.
  */
-function nthOccurrence(entry: RepeatingEntry, n: number): string {
+export function nthOccurrence(entry: RepeatingEntry, n: number): string {
 	const step = STEP[entry.frequency];
 	if (!step) return entry.occurred_on;
 	const start = toDate(entry.occurred_on);

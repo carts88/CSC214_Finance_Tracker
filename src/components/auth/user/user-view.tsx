@@ -15,7 +15,6 @@ export type UserViewProps = {
 	 * @default false
 	 */
 	hideSubtitle?: boolean;
-	/** @remarks `User` */
 	user?: Partial<User> & {
 		username?: string | null;
 		displayUsername?: string | null;

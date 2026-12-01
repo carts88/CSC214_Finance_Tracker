@@ -54,10 +54,6 @@ export const exportAccountBackupFn = createServerFn({ method: "GET" })
 						FROM loans l WHERE l.account_id = fa.id
 					), '[]'::jsonb) AS loans,
 					COALESCE((
-						SELECT jsonb_agg(to_jsonb(s) ORDER BY s.created_at)
-						FROM subscriptions s WHERE s.account_id = fa.id
-					), '[]'::jsonb) AS subscriptions,
-					COALESCE((
 						SELECT jsonb_agg(to_jsonb(g) ORDER BY g.created_at)
 						FROM goals g WHERE g.account_id = fa.id
 					), '[]'::jsonb) AS goals,

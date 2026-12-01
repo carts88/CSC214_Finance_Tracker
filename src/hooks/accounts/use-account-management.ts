@@ -18,6 +18,7 @@ import { setOpeningCashBalanceFn } from "#/database/accounts/server-fn/set-openi
 import { updateBusinessAccountFn } from "#/database/accounts/server-fn/update-business-account";
 import { accountKeys } from "#/hooks/accounts/use-my-accounts";
 import { dashboardKeys } from "#/hooks/dashboard/use-dashboard";
+import { reportKeys } from "#/hooks/reports/use-report";
 
 const memberKeys = {
 	list: (accountId: string) => ["account-members", accountId] as const,
@@ -186,7 +187,8 @@ export function useDeleteBusinessAccount(accountId: string) {
 }
 
 /**
- * Sets an account's opening cash balance and refreshes related finance data.
+ * Sets an account's opening cash balance and refreshes everything that adds
+ * it in: the account list, the dashboard totals and the reports.
  *
  * @param accountId Account whose balance is being set.
  * @returns The mutation controls and status.
@@ -202,6 +204,7 @@ export function useSetOpeningCashBalance(accountId: string) {
 				queryClient.invalidateQueries({
 					queryKey: dashboardKeys.all(accountId),
 				}),
+				queryClient.invalidateQueries({ queryKey: reportKeys.all(accountId) }),
 			]);
 		},
 	});

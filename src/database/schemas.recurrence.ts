@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Mirrors the `recurrence_frequency` Postgres enum
- * (`db/migrations/002b_recurring.sql`).
+ * (defined in `db/init.sql`).
  * 'never' = a one-off record; anything else repeats from `occurredOn`.
  */
 export const FREQUENCIES = [

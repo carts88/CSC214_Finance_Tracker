@@ -8,12 +8,12 @@ import {
 	SheetTitle,
 } from "#/components/ui/sheet";
 import type { UserAccountRow } from "#/database/accounts/queries.accounts";
-import type { SubscriptionRow } from "#/database/subscriptions/queries.subscriptions";
+import type { ExpenseRow } from "#/database/expenses/queries.expenses";
 
 interface SubscriptionFormSheetProps {
 	account: UserAccountRow;
 	open: boolean;
-	subscription?: SubscriptionRow;
+	subscription?: ExpenseRow;
 	onClose: () => void;
 }
 
@@ -40,7 +40,8 @@ export function SubscriptionFormSheet({
 						{subscription ? "Edit subscription" : "Add subscription"}
 					</SheetTitle>
 					<SheetDescription>
-						Track its price, renewal schedule, and upcoming cost.
+						Saved as a repeating expense, so every charge counts toward your
+						spending.
 					</SheetDescription>
 				</SheetHeader>
 				<div className="px-4 pb-4">

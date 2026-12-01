@@ -1,5 +1,6 @@
 import { getSql } from "#/database/client";
 import {
+	loanPaymentsThrough,
 	occurrencesThrough,
 	type SqlFragment,
 } from "#/database/finances/queries.finances";
@@ -158,13 +159,17 @@ function byNameQuery(table: FlowTable, args: RangeArgs) {
  * every period in range even if nothing happened in it.
  *
  * Net worth = opening cash + all income to date - all expenses to date +
- * assets acquired by then - today's outstanding loan balances. Each period joins to every money
- * movement on or before its as_of date and the GROUP BY sums them up.
- * There's no history of asset values, so an asset counts at its current
+ * assets acquired by then - loan balances on that date. Each period joins to
+ * every money movement on or before its as_of date and the GROUP BY sums them
+ * up. There's no history of asset values, so an asset counts at its current
  * value from the day it was acquired, and a sold asset (deleted, with its
- * sale price recorded as income) only shows up as that income. Projected
- * periods add the scheduled occurrences and keep assets and loan balances at
- * today's values because historical balance snapshots are not stored.
+ * sale price recorded as income) only shows up as that income.
+ *
+ * A loan's balance on a date is its entered balance less the loan-payment
+ * expenses paid by then, so a payment lowers debt from the date it's paid
+ * (and, being an expense, lowers cash the same day: net worth is unchanged).
+ * Projected periods add the scheduled occurrences, including scheduled loan
+ * payments; assets stay at today's values.
  */
 function netWorthQuery(args: RangeArgs) {
 	const sql = getSql();
@@ -181,11 +186,25 @@ function netWorthQuery(args: RangeArgs) {
 			FROM assets
 			WHERE account_id = ${args.accountId}
 		)
-		, debt_totals AS (
-			SELECT COALESCE(SUM(outstanding_balance), 0)::float8 AS total
-			FROM loans
-			WHERE account_id = ${args.accountId}
-				AND outstanding_balance > 0
+		, loan_payments AS (
+			${loanPaymentsThrough(args.accountId, rangeEnd(args))}
+		)
+		, debt_by_period AS (
+			SELECT
+				p.period_start
+				, COALESCE(SUM(GREATEST(
+					l.outstanding_balance - COALESCE((
+						SELECT SUM(lp.amount)
+						FROM loan_payments lp
+						WHERE lp.loan_id = l.id AND lp.on_date <= p.as_of
+					), 0)
+					, 0
+				)), 0)::float8 AS total
+			FROM periods p
+			LEFT JOIN loans l
+				ON l.account_id = ${args.accountId}
+				AND l.outstanding_balance > 0
+			GROUP BY p.period_start
 		)
 		, opening_cash AS (
 			SELECT opening_cash_balance::float8 AS amount
@@ -202,7 +221,7 @@ function netWorthQuery(args: RangeArgs) {
 			, (c.amount + COALESCE(SUM(f.delta), 0) - d.total)::float8 AS net_worth
 		FROM periods p
 		CROSS JOIN opening_cash c
-		CROSS JOIN debt_totals d
+		JOIN debt_by_period d ON d.period_start = p.period_start
 		LEFT JOIN flows f ON f.on_date <= p.as_of
 		GROUP BY p.period_start, p.as_of, p.projected, c.amount, d.total
 		ORDER BY p.period_start
@@ -252,7 +271,7 @@ export interface ReportPeriod {
 	cash: number;
 	/** Value of the assets held on `asOf`. */
 	assets: number;
-	/** Current outstanding loan balance; historical snapshots are not stored. */
+	/** Loan balances on `asOf`, after the loan payments made by then. */
 	debt: number;
 	/** Largest first. */
 	incomeSources: BreakdownRow[];

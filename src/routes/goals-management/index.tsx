@@ -2,21 +2,16 @@
 
 import { useSession } from "@better-auth-ui/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AccountPicker } from "#/components/accounts/account-picker";
 import { ErrorAlert } from "#/components/common/error-alert";
 import { ContributionSheet } from "#/components/goals/contribution-sheet";
 import { GoalFormSheet } from "#/components/goals/goal-form-sheet.tsx";
 import { GoalsList } from "#/components/goals/goals-list.tsx";
-import { HeaderActions } from "#/components/navigation/header-actions";
-import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
 import { Skeleton } from "#/components/ui/skeleton";
-import { canWrite } from "#/database/accounts/roles";
 import type { GoalRow } from "#/database/goals/queries.goals";
-import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
+import { useActiveAccount } from "#/hooks/accounts/use-active-account";
 import { useGoals, useRemoveGoal, useSaveGoal } from "#/hooks/goals/use-goals";
 import { authClient } from "#/lib/auth/client";
 
@@ -37,14 +32,10 @@ function GoalsPage() {
 		}
 	}, [signedOut, navigate]);
 
-	const accounts = useMyAccounts();
-	const [selectedId, setSelectedId] = useState<string>();
-	const [adding, setAdding] = useState(false);
+	const { accounts, account } = useActiveAccount();
 	const [editing, setEditing] = useState<GoalRow>();
 	const [contributing, setContributing] = useState<GoalRow>();
 
-	const account =
-		accounts.data?.find((a) => a.id === selectedId) ?? accounts.data?.[0];
 	const goals = useGoals(account?.id);
 	const removeGoal = useRemoveGoal(account?.id ?? "");
 	const saveGoal = useSaveGoal(account?.id ?? "");
@@ -84,25 +75,7 @@ function GoalsPage() {
 
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-8">
-			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h1 className="text-3xl font-bold">Financial Goals</h1>
-				{accounts.data && accounts.data.length > 1 && account && (
-					<AccountPicker
-						accounts={accounts.data}
-						value={account.id}
-						onChange={setSelectedId}
-					/>
-				)}
-			</div>
-
-			{account && canWrite(account.role) && (
-				<HeaderActions>
-					<Button variant="outline" size="sm" onClick={() => setAdding(true)}>
-						<Plus />
-						Add goal
-					</Button>
-				</HeaderActions>
-			)}
+			<h1 className="text-3xl font-bold">Financial Goals</h1>
 
 			{accounts.isError ? (
 				<ErrorAlert
@@ -132,11 +105,6 @@ function GoalsPage() {
 						/>
 					)}
 
-					<GoalFormSheet
-						account={account}
-						open={adding}
-						onClose={() => setAdding(false)}
-					/>
 					<GoalFormSheet
 						account={account}
 						open={editing !== undefined}

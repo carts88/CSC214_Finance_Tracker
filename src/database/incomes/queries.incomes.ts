@@ -9,8 +9,7 @@ import type { Frequency } from "#/database/schemas.recurrence";
  * - Dates are returned as 'YYYY-MM-DD' text so they aren't shifted by the
  *   server's timezone when parsed into a JS Date.
  * - A row with `frequency` other than 'never' is a whole series: it repeats
- *   from `occurred_on` until `end_date` (null = forever). See
- *   db/migrations/002b_recurring.sql.
+ *   from `occurred_on` until `end_date` (null = forever).
  */
 export interface IncomeRow {
 	id: string;

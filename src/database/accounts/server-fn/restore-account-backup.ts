@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { accountBackupSchema } from "#/database/accounts/schemas.account-backup";
 import { getSql } from "#/database/client";
+import { SUBSCRIPTION_CATEGORY } from "#/database/expenses/schemas.expenses";
+import { refreshLoansPaidOff } from "#/database/loans/queries.loans";
 import { authMiddleware } from "#/lib/auth/middleware";
 
 /**
@@ -51,58 +53,87 @@ export const restoreAccountBackupFn = createServerFn({ method: "POST" })
 							frequency recurrence_frequency, end_date date)
 				`);
 			}
+			// Loans get new ids; loan payments (expenses) are re-linked to them,
+			// so loans are inserted first.
+			const loanIds = new Map(
+				dataSet.loans.map((loan) => [loan.id, crypto.randomUUID()]),
+			);
+			if (dataSet.loans.length) {
+				const loans = dataSet.loans.map((loan) => ({
+					...loan,
+					id: loanIds.get(loan.id),
+				}));
+				statements.push(sql`
+					INSERT INTO loans (
+						id, account_id, name, principal_amount, outstanding_balance,
+						annual_interest_rate, payment_amount
+					)
+					SELECT
+						id, ${accountId}::uuid, name, principal_amount, outstanding_balance,
+						annual_interest_rate, payment_amount
+					FROM jsonb_to_recordset(${JSON.stringify(loans)}::jsonb)
+						AS item(id uuid, name text, principal_amount bigint,
+							outstanding_balance bigint, annual_interest_rate numeric,
+							payment_amount bigint)
+				`);
+			}
 			if (dataSet.expenses.length) {
+				const expenses = dataSet.expenses.map((expense) => ({
+					...expense,
+					loan_id: expense.loan_id ? loanIds.get(expense.loan_id) : null,
+				}));
+				statements.push(sql`
+					INSERT INTO expenses (
+						account_id, amount, occurred_on, category, description,
+						frequency, end_date, loan_id
+					)
+					SELECT
+						${accountId}::uuid, amount, occurred_on, category, description,
+						frequency, end_date, loan_id
+					FROM jsonb_to_recordset(${JSON.stringify(expenses)}::jsonb)
+						AS item(amount bigint, occurred_on date, category text,
+							description text, frequency recurrence_frequency, end_date date,
+							loan_id uuid)
+				`);
+			}
+			if (dataSet.assets.length) {
+				statements.push(sql`
+					INSERT INTO assets (
+						account_id, name, value, category, description, acquired_on
+					)
+					SELECT
+						${accountId}::uuid, name, value, category, description, acquired_on
+					FROM jsonb_to_recordset(${JSON.stringify(dataSet.assets)}::jsonb)
+						AS item(name text, value bigint, category text, description text,
+							acquired_on date)
+				`);
+			}
+			// Older backups list subscriptions separately; store them as
+			// repeating expenses in the 'Subscriptions' category.
+			if (dataSet.subscriptions.length) {
 				statements.push(sql`
 					INSERT INTO expenses (
 						account_id, amount, occurred_on, category, description,
 						frequency, end_date
 					)
 					SELECT
-						${accountId}::uuid, amount, occurred_on, category, description,
-						frequency, end_date
-					FROM jsonb_to_recordset(${JSON.stringify(dataSet.expenses)}::jsonb)
-						AS item(amount bigint, occurred_on date, category text,
-							description text, frequency recurrence_frequency, end_date date)
-				`);
-			}
-			if (dataSet.assets.length) {
-				statements.push(sql`
-					INSERT INTO assets (
-						account_id, name, value, category, description, acquired_on, is_cash
-					)
-					SELECT
-						${accountId}::uuid, name, value, category, description, acquired_on, is_cash
-					FROM jsonb_to_recordset(${JSON.stringify(dataSet.assets)}::jsonb)
-						AS item(name text, value bigint, category text, description text,
-							acquired_on date, is_cash boolean)
-				`);
-			}
-			if (dataSet.loans.length) {
-				statements.push(sql`
-					INSERT INTO loans (
-						account_id, name, principal_amount, outstanding_balance,
-						annual_interest_rate, payment_amount
-					)
-					SELECT
-						${accountId}::uuid, name, principal_amount, outstanding_balance,
-						annual_interest_rate, payment_amount
-					FROM jsonb_to_recordset(${JSON.stringify(dataSet.loans)}::jsonb)
-						AS item(name text, principal_amount bigint, outstanding_balance bigint,
-							annual_interest_rate numeric, payment_amount bigint)
-				`);
-			}
-			if (dataSet.subscriptions.length) {
-				statements.push(sql`
-					INSERT INTO subscriptions (
-						account_id, name, amount, frequency, status, next_renewal
-					)
-					SELECT
-						${accountId}::uuid, name, amount, frequency, status, next_renewal
+						${accountId}::uuid, amount,
+						CASE WHEN status = 'cancelled'
+							THEN LEAST(next_renewal, current_date)
+							ELSE next_renewal
+						END,
+						${SUBSCRIPTION_CATEGORY}, name, frequency,
+						CASE WHEN status = 'cancelled'
+							THEN LEAST(next_renewal, current_date)
+						END
 					FROM jsonb_to_recordset(${JSON.stringify(dataSet.subscriptions)}::jsonb)
 						AS item(name text, amount bigint, frequency recurrence_frequency,
-							status subscription_status, next_renewal date)
+							status text, next_renewal date)
 				`);
 			}
+
+			// Loans' paid_off_on, from the restored payments.
+			statements.push(refreshLoansPaidOff(accountId));
 
 			const goalIds = new Map(
 				dataSet.goals.map((goal) => [goal.id, crypto.randomUUID()]),

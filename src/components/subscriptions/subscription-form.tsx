@@ -1,18 +1,22 @@
 import { format } from "date-fns";
 import { useAppForm } from "#/components/form/use-app-form";
 import { FieldGroup } from "#/components/ui/field";
-import { FREQUENCIES } from "#/database/schemas.recurrence";
-import type { SubscriptionRow } from "#/database/subscriptions/queries.subscriptions";
+import type { ExpenseRow } from "#/database/expenses/queries.expenses";
 import {
 	type SubscriptionValues,
 	subscriptionValuesSchema,
-} from "#/database/subscriptions/schemas.subscriptions";
-import { useSaveSubscription } from "#/hooks/subscriptions/use-subscriptions";
+} from "#/database/expenses/schemas.expenses";
+import { FREQUENCIES } from "#/database/schemas.recurrence";
+import {
+	subscriptionName,
+	useSaveSubscription,
+} from "#/hooks/subscriptions/use-subscriptions";
 
 interface SubscriptionFormProps {
 	accountId: string;
 	currency: string;
-	subscription?: SubscriptionRow;
+	/** The subscription (a repeating expense) to edit, if any. */
+	subscription?: ExpenseRow;
 	onSaved: () => void;
 }
 
@@ -20,7 +24,10 @@ const frequencyOptions = FREQUENCIES.filter(
 	(frequency) => frequency.value !== "never",
 );
 
-/** Creates or updates a separately tracked subscription. */
+/**
+ * Creates or updates a subscription. It's saved as a repeating expense in
+ * the Subscriptions category, so every charge counts toward spending.
+ */
 export function SubscriptionForm({
 	accountId,
 	currency,
@@ -28,14 +35,19 @@ export function SubscriptionForm({
 	onSaved,
 }: SubscriptionFormProps) {
 	const saveSubscription = useSaveSubscription(accountId);
+	const defaultValues: SubscriptionValues = {
+		name: subscription ? subscriptionName(subscription) : "",
+		amount: subscription?.amount ?? 0,
+		frequency:
+			subscription && subscription.frequency !== "never"
+				? subscription.frequency
+				: "monthly",
+		occurredOn: subscription?.occurred_on ?? format(new Date(), "yyyy-MM-dd"),
+		endDate: subscription?.end_date ?? "",
+	};
+
 	const form = useAppForm({
-		defaultValues: {
-			name: subscription?.name ?? "",
-			amount: subscription?.amount ?? 0,
-			frequency: subscription?.frequency ?? "monthly",
-			nextRenewal:
-				subscription?.next_renewal ?? format(new Date(), "yyyy-MM-dd"),
-		} satisfies SubscriptionValues,
+		defaultValues,
 		validators: { onSubmit: subscriptionValuesSchema },
 		onSubmit: async ({ value, formApi }) => {
 			await saveSubscription.mutateAsync({
@@ -63,12 +75,26 @@ export function SubscriptionForm({
 						{(field) => (
 							<field.SelectField
 								label="Renewal frequency"
+								description={
+									subscription
+										? "Changes apply to every charge in this subscription."
+										: undefined
+								}
 								options={frequencyOptions}
 							/>
 						)}
 					</form.AppField>
-					<form.AppField name="nextRenewal">
-						{(field) => <field.DateField label="Next renewal date" />}
+					<form.AppField name="occurredOn">
+						{(field) => <field.DateField label="First charge date" />}
+					</form.AppField>
+					<form.AppField name="endDate">
+						{(field) => (
+							<field.DateField
+								label="Ends on"
+								description="Optional. Leave empty to renew until you cancel it."
+								placeholder="No end date"
+							/>
+						)}
 					</form.AppField>
 					<form.FormError />
 					<div className="flex justify-end gap-2">

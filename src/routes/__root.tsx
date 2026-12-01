@@ -14,6 +14,7 @@ import { ThemeProvider } from "next-themes";
 import type { ComponentProps } from "react";
 import { AuthProvider } from "#/components/auth/auth-provider";
 import { AppSidebar } from "#/components/navigation/app-sidebar";
+import { GlobalAddActions } from "#/components/navigation/global-add-actions";
 import { HEADER_ACTIONS_ID } from "#/components/navigation/header-actions";
 import { NAV_ITEMS } from "#/components/navigation/navigation-config";
 import { Separator } from "#/components/ui/separator";
@@ -24,6 +25,7 @@ import {
 } from "#/components/ui/sidebar";
 import { Toaster } from "#/components/ui/sonner";
 import { TooltipProvider } from "#/components/ui/tooltip";
+import { ActiveAccountProvider } from "#/hooks/accounts/use-active-account";
 import { authClient } from "#/lib/auth/client";
 import { FONT_FAMILY_SCRIPT } from "#/lib/font-family";
 import { TEXT_SIZE_SCRIPT } from "#/lib/text-size";
@@ -99,31 +101,38 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 						Link={RouterLink}
 						redirectTo="/"
 					>
-						<TooltipProvider>
-							{showSidebar ? (
-								<SidebarProvider>
-									<AppSidebar />
-									<SidebarInset>
-										<header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
-											<SidebarTrigger className="-ml-1" />
-											<Separator
-												orientation="vertical"
-												className="mr-2 data-[orientation=vertical]:h-4"
-											/>
-											<span className="text-sm font-medium">{pageTitle}</span>
-											{/* Pages fill this via <HeaderActions>. */}
-											<div
-												id={HEADER_ACTIONS_ID}
-												className="ml-auto flex items-center gap-2"
-											/>
-										</header>
-										<div className="flex-1">{children}</div>
-									</SidebarInset>
-								</SidebarProvider>
-							) : (
-								children
-							)}
-						</TooltipProvider>
+						<ActiveAccountProvider>
+							<TooltipProvider>
+								{showSidebar ? (
+									<SidebarProvider>
+										<AppSidebar />
+										<SidebarInset>
+											<header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur supports-backdrop-filter:bg-background/60">
+												<SidebarTrigger className="-ml-1" />
+												<Separator
+													orientation="vertical"
+													className="mr-2 data-[orientation=vertical]:h-4"
+												/>
+												<span className="truncate text-sm font-medium">
+													{pageTitle}
+												</span>
+												<div className="ml-auto flex items-center gap-2">
+													{/* Pages fill this via <HeaderActions>. */}
+													<div
+														id={HEADER_ACTIONS_ID}
+														className="flex items-center gap-2 empty:hidden"
+													/>
+													<GlobalAddActions />
+												</div>
+											</header>
+											<div className="flex-1">{children}</div>
+										</SidebarInset>
+									</SidebarProvider>
+								) : (
+									children
+								)}
+							</TooltipProvider>
+						</ActiveAccountProvider>
 						<Toaster />
 					</AuthProvider>
 				</ThemeProvider>

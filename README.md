@@ -11,9 +11,8 @@ npm run dev
 ```
 
 The development server runs on port `3000`. Configure local environment values
-in `.env.local`; never commit that file or paste its secrets into source code.
-Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/) while the development
-server is running.
+in `.env.local` (copy `.env.example` for the list of variables); never commit
+that file or paste its secrets into source code.
 
 To build the production bundle and open a local production preview, run
 `npm run build`. The terminal prints a clickable URL (normally
@@ -24,8 +23,8 @@ with Ctrl+C.
 
 ```text
 db/
-  init.sql                  Complete schema for a fresh database
-  migrations/               Incremental schema changes for existing databases
+  init.sql                  Complete database schema (run with npm run db:init)
+  run-sql.mjs               Runs a SQL file in db/ against DATABASE_URL
 src/
   routes/                   File-based TanStack routes and route layouts
   components/
@@ -75,8 +74,8 @@ matching feature folder rather than placing them at the top level.
 - Business account invitations using expiring, copyable links. The recipient
   must sign in or register with the invited email; invitations are not emailed
   automatically.
-- Form validation for password complexity at signup and the account record
-  limits described below.
+- Form validation for password complexity at signup, and a limit of 3 active
+  loans per account.
 
 The app does not currently provide bank syncing, offline editing, a scheduled
 background job for savings contributions, or PDF generation independent of the
@@ -85,40 +84,17 @@ policy and 2FA must be configured in the authentication provider. Deleting a
 business account is supported, but fully deleting a user's authentication
 identity depends on provider capabilities.
 
-## Database files
+## Database setup
 
-- `db/init.sql` defines the complete schema for a fresh database.
-- `db/migrations/002a_recurring_enum.sql` and
-  `db/migrations/002b_recurring.sql` upgrade older
-  databases with recurring income and expense support. Run them in that order.
-- `db/migrations/003_assets.sql` adds the asset fields to an older schema.
-- `db/migrations/004_goals.sql` adds the Goals table to an older schema.
-- `db/migrations/005_financial_limits.sql` adds opening cash balances, creates
-  loan and subscription tables if needed, and enforces the limits of 3 active
-  loans, 5 active subscriptions, and 2 active recurring expenses per account.
-- `db/migrations/006_savings_plans.sql` adds monthly goal plans and contribution
-  records.
-- `db/migrations/007_loan_outstanding_balance.sql` adds the current loan
-  balance to older loan tables. Existing loans are initialized to their
-  original principal; adjust the current balance in the Loans page if payments
-  have already been made.
-- `db/migrations/008_user_profiles.sql` stores the phone number required at
-  signup and optional age/address details separately from managed auth data.
-- `db/migrations/009_business_invitations.sql` adds hashed, expiring business
-  invitation links.
-- `db/migrations/010_fix_savings_contributions_goal_fk.sql` points savings
-  contribution records at the current `public.goals` table.
+`db/init.sql` defines the complete schema. Subscriptions and loan payments are
+stored as expenses, and a trigger limits each account to 3 active loans.
 
-Choose the setup that matches the target database. These SQL files are not run
-automatically by the application; review a migration before applying it. For an
-older database, apply the migrations in order, including any earlier migration
-needed for its current schema. Do not run these incremental migrations after
-`db/init.sql` on a fresh database.
-
-With `DATABASE_URL` set in `.env.local`, run an individual migration with:
+Enable Neon Auth on the Neon project first (the schema references its
+`neon_auth."user"` table), then, with `DATABASE_URL` set in `.env.local`, run
+it once on an empty database:
 
 ```bash
-node --env-file=.env.local db/run-sql.mjs db/migrations/005_financial_limits.sql
+npm run db:init
 ```
 
 ## Important limitations

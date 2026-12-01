@@ -21,7 +21,7 @@ interface IStatStrip {
 
 /**
  * A row of headline numbers in a single bordered bar: two per row on small
- * screens, all four across from `xl`. The 1px gap over a border-coloured
+ * screens, all four across from `xl`. The 1px gap over a border-colored
  * background draws the dividers between cells.
  */
 export function StatStrip({ items, loading = false, className }: IStatStrip) {

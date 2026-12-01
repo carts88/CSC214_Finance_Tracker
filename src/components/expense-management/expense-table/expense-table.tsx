@@ -1,4 +1,4 @@
-import { CircleStop, Pencil, Repeat, Trash2 } from "lucide-react";
+import { CircleStop, Landmark, Pencil, Repeat, Trash2 } from "lucide-react";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import {
@@ -150,7 +150,23 @@ export const ExpenseTable = ({
 							<TableCell className="whitespace-nowrap">
 								{formatDate(expense.occurred_on)}
 							</TableCell>
-							<TableCell>{expense.category}</TableCell>
+							<TableCell>
+								{expense.loan_id ? (
+									<div
+										className="flex items-center gap-1.5"
+										title="Loan payment: counts toward this loan's total paid"
+									>
+										<Landmark
+											className="size-3.5 text-muted-foreground"
+											aria-hidden
+										/>
+										<span>{expense.category}</span>
+										<span className="sr-only">(loan payment)</span>
+									</div>
+								) : (
+									expense.category
+								)}
+							</TableCell>
 							<TableCell className="max-w-xs truncate text-muted-foreground">
 								{expense.description || "—"}
 							</TableCell>

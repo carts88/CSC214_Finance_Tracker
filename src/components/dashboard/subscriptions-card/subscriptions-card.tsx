@@ -43,7 +43,7 @@ export function SubscriptionsCard({ account }: ISubscriptionsCard) {
 					<EmptyState
 						icon={Repeat}
 						title="No active subscriptions"
-						description="Repeating expenses will show up here."
+						description="Repeating expenses in the Subscriptions category show up here."
 					/>
 				) : (
 					<ItemList

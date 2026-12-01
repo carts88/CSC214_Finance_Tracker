@@ -1,7 +1,6 @@
 import { useSession } from "@better-auth-ui/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { AccountPicker } from "#/components/accounts/account-picker";
 import { ErrorAlert } from "#/components/common/error-alert";
 import { Button } from "#/components/ui/button";
 import {
@@ -28,7 +27,7 @@ import {
 	TableRow,
 } from "#/components/ui/table";
 import { type Frequency, frequencyLabel } from "#/database/schemas.recurrence";
-import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
+import { useActiveAccount } from "#/hooks/accounts/use-active-account";
 import { useExpenses } from "#/hooks/expenses/use-expenses";
 import { useIncomes } from "#/hooks/incomes/use-incomes";
 import { useMoney } from "#/hooks/use-money";
@@ -59,8 +58,7 @@ function TransactionsPage() {
 	const navigate = useNavigate();
 	const { data: session, isFetching } = useSession(authClient);
 	const signedOut = !session && !isFetching;
-	const accounts = useMyAccounts();
-	const [selectedId, setSelectedId] = useState<string>();
+	const { accounts, account } = useActiveAccount();
 	const [typeFilter, setTypeFilter] = useState<TransactionType>("all");
 	const [search, setSearch] = useState("");
 
@@ -70,8 +68,6 @@ function TransactionsPage() {
 		}
 	}, [signedOut, navigate]);
 
-	const account =
-		accounts.data?.find((item) => item.id === selectedId) ?? accounts.data?.[0];
 	const incomes = useIncomes(account?.id);
 	const expenses = useExpenses(account?.id);
 	const money = useMoney(account?.base_currency ?? "USD");
@@ -125,18 +121,9 @@ function TransactionsPage() {
 						Income and expense records, including recurring schedules.
 					</p>
 				</div>
-				<div className="flex flex-wrap items-center gap-3">
-					{accounts.data && accounts.data.length > 1 && account && (
-						<AccountPicker
-							accounts={accounts.data}
-							value={account.id}
-							onChange={setSelectedId}
-						/>
-					)}
-					<Button asChild variant="outline">
-						<Link to="/finance-management">Manage income &amp; expenses</Link>
-					</Button>
-				</div>
+				<Button asChild variant="outline">
+					<Link to="/finance-management">Manage income &amp; expenses</Link>
+				</Button>
 			</div>
 
 			{accounts.isError ? (

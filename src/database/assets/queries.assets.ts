@@ -10,7 +10,6 @@ import {
  *   number (see IncomeRow).
  * - `acquired_on` is 'YYYY-MM-DD' text so it isn't shifted by the server's
  *   timezone when parsed into a JS Date.
- * - category/description/acquired_on come from db/migrations/003_assets.sql.
  */
 export interface AssetRow {
 	id: string;

@@ -14,7 +14,7 @@ export interface ItemListItem {
 	/** Small line under the value, e.g. "≈ $4.33/mo". */
 	subvalue?: ReactNode;
 	icon?: LucideIcon;
-	/** Colours the value. */
+	/** colors the value. */
 	tone?: Tone;
 }
 

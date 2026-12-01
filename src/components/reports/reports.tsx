@@ -309,7 +309,8 @@ export function Reports({ account }: IReports) {
 							<>
 								Income minus expenses to date, plus assets held, less loan
 								balances, at the end of each {unit}. Assets count at their
-								current value; loan balances use today's value.
+								current value; loan balances drop by each loan payment from the
+								date it's paid.
 								{view.projectedEnd &&
 									" The dashed part assumes repeating items continue and nothing else changes."}
 							</>

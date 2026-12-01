@@ -1,4 +1,5 @@
 import { getSql } from "#/database/client";
+import { SUBSCRIPTION_CATEGORY } from "#/database/expenses/schemas.expenses";
 import {
 	SCHEDULE_WINDOWS,
 	type ScheduleWindowKey,
@@ -101,34 +102,80 @@ export function occurrencesThrough(
 }
 
 /**
- * Recurring expenses that still have an occurrence ahead of them, as
- * `SubscriptionRow`s. Shared by the subscriptions list and the summary totals
- * so the two always agree.
+ * Every occurrence of an expense linked to a loan (a loan payment) up to and
+ * including `through`. Columns: loan_id, on_date, amount.
+ */
+export function loanPaymentsThrough(
+	accountId: string,
+	through: SqlFragment,
+): SqlFragment {
+	const sql = getSql();
+	return sql`
+		SELECT loan_id, on_date, amount
+		FROM (${occurrencesThrough("expenses", accountId, through)}) o
+		WHERE loan_id IS NOT NULL
+	`;
+}
+
+/**
+ * Total paid toward each loan through today, from loan-payment expenses.
+ * A payment counts from the date it's paid, so future-dated ones don't yet.
+ * Columns: loan_id, paid. Loans with no payments have no row.
+ *
+ * A loan's remaining balance is GREATEST(outstanding_balance - paid, 0):
+ * `outstanding_balance` is the balance entered on the loan, before any
+ * recorded payments.
+ */
+export function loanPaidToDate(accountId: string): SqlFragment {
+	const sql = getSql();
+	return sql`
+		SELECT loan_id, SUM(amount) AS paid
+		FROM (${loanPaymentsThrough(accountId, sql`current_date`)}) lp
+		GROUP BY loan_id
+	`;
+}
+
+/**
+ * How far ahead loan payments are expanded to total up what's scheduled.
+ * Repeating loan payments always have an end date (they stop when the loan
+ * is paid off), so this only bounds rows saved some other way.
+ */
+export function loanScheduleHorizon(): SqlFragment {
+	const sql = getSql();
+	return sql`(current_date + interval '50 years')::date`;
+}
+
+/**
+ * Subscriptions (repeating expenses in SUBSCRIPTION_CATEGORY) that still have
+ * an occurrence ahead of them, as `SubscriptionRow`s. Shared by the
+ * subscriptions list and the summary totals so the two always agree.
  */
 function activeSubscriptions(accountId: string): SqlFragment {
 	const sql = getSql();
 	return sql`
 		SELECT
-			s.id
-			, s.name
-			, s.amount::float8 AS amount
-			, s.frequency
+			e.id
+			, COALESCE(e.description, e.category) AS name
+			, e.amount::float8 AS amount
+			, e.frequency
 			, due.next_occurrence::text AS next_occurrence
-			, (s.amount * ${sql.unsafe(MONTHLY_FACTOR)})::float8 AS monthly_cost
-		FROM subscriptions s
+			, (e.amount * ${sql.unsafe(MONTHLY_FACTOR)})::float8 AS monthly_cost
+		FROM expenses e
 		CROSS JOIN LATERAL (
-			SELECT min((s.next_renewal + k.n * recurrence_step(s.frequency))::date)
+			SELECT min((e.occurred_on + k.n * recurrence_step(e.frequency))::date)
 				AS next_occurrence
 			FROM generate_series(
 				0,
-				(GREATEST(current_date, s.next_renewal) - s.next_renewal)
-					/ recurrence_min_days(s.frequency) + 1
+				(GREATEST(current_date, e.occurred_on) - e.occurred_on)
+					/ recurrence_min_days(e.frequency) + 1
 			) AS k(n)
-			WHERE s.next_renewal + k.n * recurrence_step(s.frequency) >= current_date
+			WHERE e.occurred_on + k.n * recurrence_step(e.frequency) >= current_date
 		) due
-		WHERE s.account_id = ${accountId}
-			AND s.status = 'active'
+		WHERE e.account_id = ${accountId}
+			AND e.category = ${SUBSCRIPTION_CATEGORY}
+			AND e.frequency <> 'never'
 			AND due.next_occurrence IS NOT NULL
+			AND (e.end_date IS NULL OR due.next_occurrence <= e.end_date)
 	`;
 }
 
@@ -150,7 +197,7 @@ export interface DashboardSummaryRow extends Record<ScheduleWindowKey, number> {
 	asset_count: number;
 	/** Liquidity entered when the account begins tracking. */
 	opening_cash_balance: number;
-	/** Outstanding balance on active loans. */
+	/** Remaining balance on active loans, after loan payments to date. */
 	debt_total: number;
 	/** total_money + asset_total - debt_total. */
 	net_worth: number;
@@ -224,10 +271,13 @@ function summaryQuery(accountId: string): SqlFragment {
 			WHERE account_id = ${accountId}
 		)
 		, debt_totals AS (
-			SELECT COALESCE(SUM(outstanding_balance), 0)::float8 AS total
-			FROM loans
-			WHERE account_id = ${accountId}
-				AND outstanding_balance > 0
+			SELECT COALESCE(SUM(
+				GREATEST(l.outstanding_balance - COALESCE(p.paid, 0), 0)
+			), 0)::float8 AS total
+			FROM loans l
+			LEFT JOIN (${loanPaidToDate(accountId)}) p ON p.loan_id = l.id
+			WHERE l.account_id = ${accountId}
+				AND l.outstanding_balance > 0
 		)
 		, cash_balance AS (
 			SELECT opening_cash_balance::float8 AS amount

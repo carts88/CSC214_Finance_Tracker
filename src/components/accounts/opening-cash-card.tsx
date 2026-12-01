@@ -22,7 +22,8 @@ interface OpeningCashCardProps {
 }
 
 /**
- * Displays or edits the account's starting cash for net-worth calculations.
+ * Displays or edits the account's starting cash, which the dashboard's Total
+ * money and Net worth and the reports' net worth add in.
  * <p>
  * Members with write access can save a balance; other members see its formatted
  * value without an edit form.
@@ -58,12 +59,14 @@ export function OpeningCashCard({ account }: OpeningCashCardProps) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Starting cash and liquidity</CardTitle>
+				<CardTitle>Starting cash · {account.name}</CardTitle>
 			</CardHeader>
 			<CardContent>
 				<p className="mb-4 text-sm text-muted-foreground">
-					Enter the cash balance you had when you began tracking. Recorded
-					income and expenses are added to or subtracted from this amount.
+					Enter the cash balance {account.name} had when you began tracking.
+					Recorded income and expenses are added to or subtracted from it for
+					Total money and Net worth on the dashboard and in reports. To set
+					another account's starting cash, switch accounts in the sidebar.
 				</p>
 				{canWrite(account.role) ? (
 					<form.AppForm>

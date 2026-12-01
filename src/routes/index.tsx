@@ -1,11 +1,8 @@
 import { useSession } from "@better-auth-ui/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { AccountPicker } from "#/components/accounts/account-picker";
-import { AssetFormSheet } from "#/components/asset-management/assets-card/asset-form-sheet";
+import { useEffect } from "react";
 import { AssetsCard } from "#/components/asset-management/assets-card/assets-card";
 import { AssetsCardSkeleton } from "#/components/asset-management/assets-card/assets-card-skeleton";
-import { AddTransactionButtons } from "#/components/common/add-transaction-buttons";
 import { DeleteSelectedButton } from "#/components/common/delete-selected-button";
 import { ErrorAlert } from "#/components/common/error-alert";
 import {
@@ -14,15 +11,13 @@ import {
 } from "#/components/dashboard/dashboard-stats";
 import { ScheduledExpensesCard } from "#/components/dashboard/scheduled-expenses-card/scheduled-expenses-card";
 import { SubscriptionsCard } from "#/components/dashboard/subscriptions-card/subscriptions-card";
-import { ExpenseFormSheet } from "#/components/expense-management/expenses-card/expense-form-sheet";
 import { ExpensesCard } from "#/components/expense-management/expenses-card/expenses-card";
 import { ExpensesCardSkeleton } from "#/components/expense-management/expenses-card/expenses-card-skeleton";
-import { IncomeFormSheet } from "#/components/income-management/incomes-card/income-form-sheet";
 import { IncomesCard } from "#/components/income-management/incomes-card/incomes-card";
 import { IncomesCardSkeleton } from "#/components/income-management/incomes-card/incomes-card-skeleton";
 import { HeaderActions } from "#/components/navigation/header-actions";
 import { canWrite } from "#/database/accounts/roles";
-import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
+import { useActiveAccount } from "#/hooks/accounts/use-active-account";
 import { useTransactionSelection } from "#/hooks/use-transaction-selection";
 import { authClient } from "#/lib/auth/client";
 
@@ -41,37 +36,15 @@ function Dashboard() {
 		}
 	}, [signedOut, navigate]);
 
-	const accounts = useMyAccounts();
-	const [selectedId, setSelectedId] = useState<string>();
-	/** Which "add" sheet the toolbar buttons opened, if any. */
-	const [adding, setAdding] = useState<"income" | "expense" | "asset" | null>(
-		null,
-	);
+	const { accounts, account } = useActiveAccount();
 	/** Rows checked in each table; deleted together from the toolbar. */
-	const selection = useTransactionSelection();
-
-	/** Clears transaction selection when switching to another account. */
-	function switchAccount(id: string) {
-		setSelectedId(id);
-		selection.clear();
-	}
-	const account =
-		accounts.data?.find((a) => a.id === selectedId) ?? accounts.data?.[0];
+	const selection = useTransactionSelection(account?.id);
 
 	if (!session) return null;
 
 	return (
 		<div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-8">
-			<div className="flex flex-wrap items-center justify-between gap-4">
-				<h1 className="text-3xl font-bold">Dashboard</h1>
-				{accounts.data && accounts.data.length > 1 && account && (
-					<AccountPicker
-						accounts={accounts.data}
-						value={account.id}
-						onChange={switchAccount}
-					/>
-				)}
-			</div>
+			<h1 className="text-3xl font-bold">Dashboard</h1>
 
 			{account && canWrite(account.role) && (
 				<HeaderActions>
@@ -81,11 +54,6 @@ function Dashboard() {
 						selectedExpenses={selection.expenses}
 						selectedAssets={selection.assets}
 						onDeleted={selection.clear}
-					/>
-					<AddTransactionButtons
-						onAddIncome={() => setAdding("income")}
-						onAddExpense={() => setAdding("expense")}
-						onAddAsset={() => setAdding("asset")}
 					/>
 				</HeaderActions>
 			)}
@@ -129,23 +97,6 @@ function Dashboard() {
 							/>
 						</div>
 					</div>
-
-					{/* "Add" sheets opened from the toolbar (they render as overlays). */}
-					<IncomeFormSheet
-						account={account}
-						open={adding === "income"}
-						onClose={() => setAdding(null)}
-					/>
-					<ExpenseFormSheet
-						account={account}
-						open={adding === "expense"}
-						onClose={() => setAdding(null)}
-					/>
-					<AssetFormSheet
-						account={account}
-						open={adding === "asset"}
-						onClose={() => setAdding(null)}
-					/>
 				</div>
 			) : (
 				<>

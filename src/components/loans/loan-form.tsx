@@ -3,6 +3,7 @@ import { useAppForm } from "#/components/form/use-app-form";
 import { FieldGroup } from "#/components/ui/field";
 import type { LoanRow } from "#/database/loans/queries.loans";
 import { useSaveLoan } from "#/hooks/loans/use-loans";
+import { useMoney } from "#/hooks/use-money";
 
 const loanFormSchema = z
 	.object({
@@ -34,6 +35,7 @@ export function LoanForm({
 	onSaved,
 }: LoanFormProps) {
 	const saveLoan = useSaveLoan(accountId);
+	const money = useMoney(currency);
 	const form = useAppForm({
 		defaultValues: {
 			name: loan?.name ?? "",
@@ -76,7 +78,12 @@ export function LoanForm({
 						{(field) => (
 							<field.CurrencyField
 								currency={currency}
-								label="Current balance"
+								label="Balance before recorded payments"
+								description={
+									loan && loan.total_paid > 0
+										? `Loan payment expenses come off this automatically. ${money.format(loan.total_paid)} paid so far leaves ${money.format(loan.remaining_balance)}.`
+										: "Loan payment expenses you record come off this automatically, from the date paid."
+								}
 							/>
 						)}
 					</form.AppField>

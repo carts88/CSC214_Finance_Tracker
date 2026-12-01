@@ -1,5 +1,10 @@
 import { getSql } from "#/database/client";
+import {
+	loanAdjustmentStatements,
+	refreshLoansPaidOff,
+} from "#/database/loans/queries.loans";
 import type { Frequency } from "#/database/schemas.recurrence";
+import type { LoanPaymentAdjustments } from "#/lib/loan-payments";
 
 /**
  * Row shape returned by the expense queries.
@@ -9,8 +14,7 @@ import type { Frequency } from "#/database/schemas.recurrence";
  * - Dates are returned as 'YYYY-MM-DD' text so they aren't shifted by the
  *   server's timezone when parsed into a JS Date.
  * - A row with `frequency` other than 'never' is a whole series: it repeats
- *   from `occurred_on` until `end_date` (null = forever). See
- *   db/migrations/002b_recurring.sql.
+ *   from `occurred_on` until `end_date` (null = forever).
  */
 export interface ExpenseRow {
 	id: string;
@@ -20,6 +24,11 @@ export interface ExpenseRow {
 	category: string;
 	description: string | null;
 	frequency: Frequency;
+	/**
+	 * The loan this expense is a payment toward, or null. When set, `category`
+	 * is the loan's name.
+	 */
+	loan_id: string | null;
 	/** Last date a series can occur on; null for one-offs and open series. */
 	end_date: string | null;
 	/** Next occurrence on or after today, or null if none is left. */
@@ -53,6 +62,7 @@ export const EXPENSE_COLUMNS = `
 	, category
 	, description
 	, frequency
+	, loan_id
 	, end_date::text AS end_date
 	, (
 		SELECT min(o.on_date)::text
@@ -84,6 +94,8 @@ interface IExpenseValues {
 	frequency: Frequency;
 	/** 'YYYY-MM-DD', or null for no end. Only allowed when repeating. */
 	endDate?: string | null;
+	/** A loan on the same account this expense pays toward, or null. */
+	loanId?: string | null;
 }
 
 /**
@@ -110,15 +122,26 @@ export const getUserExpenses = async ({
  * account can't overwrite another account's expense. Updating a recurring
  * expense changes the whole series.
  *
+ * With `loanId` the expense is a loan payment: the loan must belong to
+ * `accountId`, and its name is stored as the category (overriding `category`).
+ * The caller fits it to the loan's balance with planLoanPayments and passes
+ * the resulting `loanAdjustments`, applied in the same transaction. Loans'
+ * `paid_off_on` is recalculated afterwards (this may have been, or stopped
+ * being, a loan payment).
+ *
  * @param accountId the finance account the expense belongs to
- * @param expenseId optional id of an existing expense to update
+ * @param expenseId optional id of an existing expense to update, or the id
+ *   to give a new one
  * @param amount whole cents
  * @param occurredOn 'YYYY-MM-DD' (first occurrence if repeating)
- * @param category the expense category
+ * @param category the expense category (ignored when `loanId` is set)
  * @param description optional free-text description
  * @param frequency 'never' for a one-off, otherwise how often it repeats
  * @param endDate optional last date a repeating expense can occur on
- * @returns the saved expense, or null if `expenseId` belongs to another account
+ * @param loanId optional loan this expense pays toward
+ * @param loanAdjustments changes to the loan's other payments
+ * @returns the saved expense, or null if `expenseId` belongs to another
+ *   account or `loanId` isn't a loan on this account
  */
 export const upsertUserExpense = async ({
 	accountId,
@@ -129,21 +152,37 @@ export const upsertUserExpense = async ({
 	description = null,
 	frequency,
 	endDate = null,
+	loanId = null,
+	loanAdjustments,
 }: IExpenseAccount &
-	IExpenseValues & { expenseId?: string }): Promise<ExpenseRow | null> => {
+	IExpenseValues & {
+		expenseId?: string;
+		loanAdjustments?: LoanPaymentAdjustments;
+	}): Promise<ExpenseRow | null> => {
 	const sql = getSql();
-	const rows = (await sql`
-		INSERT INTO expenses (id, account_id, amount, occurred_on, category, description, frequency, end_date)
-		VALUES (
-			COALESCE(${expenseId ?? null}::uuid, gen_random_uuid())
+	const id = expenseId ?? crypto.randomUUID();
+	const upsert = sql`
+		WITH loan AS (
+			SELECT id, name
+			FROM loans
+			WHERE id = ${loanId}::uuid AND account_id = ${accountId}
+		)
+		INSERT INTO expenses (
+			id, account_id, amount, occurred_on, category, description,
+			frequency, end_date, loan_id
+		)
+		SELECT
+			${id}::uuid
 			, ${accountId}
 			, ${amount}
 			, ${occurredOn}::date
-			, ${category}
+			, COALESCE((SELECT name FROM loan), ${category})
 			, ${description}
 			, ${frequency}::recurrence_frequency
 			, ${endDate}::date
-		)
+			, (SELECT id FROM loan)
+		-- A loan id that isn't on this account inserts nothing.
+		WHERE ${loanId}::uuid IS NULL OR EXISTS (SELECT 1 FROM loan)
 		ON CONFLICT (id) DO UPDATE SET
 			amount = EXCLUDED.amount
 			, occurred_on = EXCLUDED.occurred_on
@@ -151,16 +190,24 @@ export const upsertUserExpense = async ({
 			, description = EXCLUDED.description
 			, frequency = EXCLUDED.frequency
 			, end_date = EXCLUDED.end_date
+			, loan_id = EXCLUDED.loan_id
 		WHERE expenses.account_id = EXCLUDED.account_id
 		RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
-	`) as ExpenseRow[];
+	`;
+	const [rows] = (await sql.transaction([
+		upsert,
+		...(loanId && loanAdjustments
+			? loanAdjustmentStatements(accountId, loanId, loanAdjustments)
+			: []),
+		refreshLoansPaidOff(accountId),
+	])) as [ExpenseRow[], ...unknown[]];
 	return rows[0] ?? null;
 };
 
 /**
  * Stops a recurring expense: sets its end date to today (or its start date if
  * it hasn't started yet), so today's occurrence is the last one. Past
- * occurrences are kept.
+ * occurrences are kept. Loans' `paid_off_on` is recalculated.
  *
  * @param accountId the finance account the expense belongs to
  * @param expenseId the recurring expense to stop
@@ -172,21 +219,24 @@ export const stopRecurringExpense = async ({
 	expenseId,
 }: IExpenseAccount & { expenseId: string }): Promise<ExpenseRow | null> => {
 	const sql = getSql();
-	const rows = (await sql`
-		UPDATE expenses
-		SET end_date = GREATEST(occurred_on, current_date)
-		WHERE account_id = ${accountId}
-			AND id = ${expenseId}
-			AND frequency <> 'never'
-			AND (end_date IS NULL OR end_date > current_date)
-		RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
-	`) as ExpenseRow[];
+	const [rows] = (await sql.transaction([
+		sql`
+			UPDATE expenses
+			SET end_date = GREATEST(occurred_on, current_date)
+			WHERE account_id = ${accountId}
+				AND id = ${expenseId}
+				AND frequency <> 'never'
+				AND (end_date IS NULL OR end_date > current_date)
+			RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
+		`,
+		refreshLoansPaidOff(accountId),
+	])) as [ExpenseRow[], unknown];
 	return rows[0] ?? null;
 };
 
 /**
  * Deletes an expense from a given finance account. Deleting a recurring
- * expense removes the whole series.
+ * expense removes the whole series. Loans' `paid_off_on` is recalculated.
  *
  * @param accountId the finance account the expense belongs to
  * @param expenseId the expense to delete
@@ -197,17 +247,21 @@ export const removeUserExpense = async ({
 	expenseId,
 }: IExpenseAccount & { expenseId: string }): Promise<ExpenseRow | null> => {
 	const sql = getSql();
-	const rows = (await sql`
-		DELETE FROM expenses
-		WHERE account_id = ${accountId} AND id = ${expenseId}
-		RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
-	`) as ExpenseRow[];
+	const [rows] = (await sql.transaction([
+		sql`
+			DELETE FROM expenses
+			WHERE account_id = ${accountId} AND id = ${expenseId}
+			RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
+		`,
+		refreshLoansPaidOff(accountId),
+	])) as [ExpenseRow[], unknown];
 	return rows[0] ?? null;
 };
 
 /**
  * Deletes several expenses from a given finance account in one statement.
- * Ids that don't exist on this account are skipped.
+ * Ids that don't exist on this account are skipped. Loans' `paid_off_on` is
+ * recalculated.
  *
  * @param accountId the finance account the expenses belong to
  * @param expenseIds the expenses to delete
@@ -218,9 +272,13 @@ export const removeUserExpenses = async ({
 	expenseIds,
 }: IExpenseAccount & { expenseIds: string[] }): Promise<ExpenseRow[]> => {
 	const sql = getSql();
-	return (await sql`
-		DELETE FROM expenses
-		WHERE account_id = ${accountId} AND id = ANY(${expenseIds}::uuid[])
-		RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
-	`) as ExpenseRow[];
+	const [rows] = (await sql.transaction([
+		sql`
+			DELETE FROM expenses
+			WHERE account_id = ${accountId} AND id = ANY(${expenseIds}::uuid[])
+			RETURNING ${sql.unsafe(EXPENSE_COLUMNS)}
+		`,
+		refreshLoansPaidOff(accountId),
+	])) as [ExpenseRow[], unknown];
+	return rows;
 };

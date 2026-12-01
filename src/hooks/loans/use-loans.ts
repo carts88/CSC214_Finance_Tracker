@@ -8,6 +8,7 @@ import type { LoanValues } from "#/database/loans/schemas.loans";
 import { getLoansFn } from "#/database/loans/server-fn/get-loans";
 import { removeLoanFn } from "#/database/loans/server-fn/remove-loan";
 import { saveLoanFn } from "#/database/loans/server-fn/save-loan";
+import { invalidateExpenses } from "#/hooks/expenses/use-expenses";
 
 export const loanKeys = {
 	list: (accountId: string) => ["loans", accountId] as const,
@@ -27,7 +28,9 @@ export function useLoans(accountId: string | undefined) {
 }
 
 /**
- * Creates or updates a loan and refreshes the account's loan query.
+ * Creates or updates a loan, then refetches loans and everything that uses
+ * them: renaming a loan renames its payments' category, and loan balances
+ * feed the dashboard and reports.
  *
  * @param accountId Account whose loan is being saved.
  * @returns The mutation controls and status.
@@ -37,13 +40,13 @@ export function useSaveLoan(accountId: string) {
 	return useMutation({
 		mutationFn: (values: LoanValues & { loanId?: string }) =>
 			saveLoanFn({ data: { ...values, accountId } }),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: loanKeys.list(accountId) }),
+		onSettled: () => invalidateExpenses(queryClient, accountId),
 	});
 }
 
 /**
- * Removes a loan and refreshes the account's loan query.
+ * Removes a loan, then refetches loans, expenses (its payments are unlinked),
+ * the dashboard and reports.
  *
  * @param accountId Account that owns the loan.
  * @returns The mutation controls and status.
@@ -53,7 +56,6 @@ export function useRemoveLoan(accountId: string) {
 	return useMutation({
 		mutationFn: (loanId: string) =>
 			removeLoanFn({ data: { accountId, loanId } }),
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: loanKeys.list(accountId) }),
+		onSettled: () => invalidateExpenses(queryClient, accountId),
 	});
 }

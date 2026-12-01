@@ -43,6 +43,8 @@ const expenseSchema = timestamps.extend({
 	description: z.string().nullable(),
 	frequency: incomeSchema.shape.frequency,
 	end_date: nullableDate,
+	/** The loan this expense pays toward; absent in older backups. */
+	loan_id: uuid.nullish(),
 });
 
 const assetSchema = timestamps.extend({
@@ -53,7 +55,6 @@ const assetSchema = timestamps.extend({
 	category: z.string().trim().min(1).max(100),
 	description: z.string().nullable(),
 	acquired_on: date,
-	is_cash: z.boolean(),
 });
 
 const loanSchema = timestamps.extend({
@@ -66,7 +67,11 @@ const loanSchema = timestamps.extend({
 	payment_amount: positiveMoney,
 });
 
-const subscriptionSchema = timestamps.extend({
+/**
+ * Subscriptions from backups made before they became repeating expenses.
+ * Restored as expenses in the Subscriptions category.
+ */
+const legacySubscriptionSchema = timestamps.extend({
 	id: uuid,
 	account_id: uuid,
 	name: z.string().trim().min(1).max(200),
@@ -105,7 +110,8 @@ const accountDataSchema = z.object({
 	expenses: z.array(expenseSchema).max(5000),
 	assets: z.array(assetSchema).max(5000),
 	loans: z.array(loanSchema).max(5000),
-	subscriptions: z.array(subscriptionSchema).max(5000),
+	/** Only in older backups; newer ones keep subscriptions in `expenses`. */
+	subscriptions: z.array(legacySubscriptionSchema).max(5000).default([]),
 	goals: z.array(goalSchema).max(5000),
 	savings_contributions: z.array(contributionSchema).max(5000),
 });
@@ -140,6 +146,19 @@ export const accountBackupSchema = z
 		}
 
 		for (const [index, account] of backup.accounts.entries()) {
+			const loanIds = new Set(account.loans.map((loan) => loan.id));
+			if (
+				account.expenses.some(
+					(expense) => expense.loan_id && !loanIds.has(expense.loan_id),
+				)
+			) {
+				ctx.addIssue({
+					code: "custom",
+					message: "A loan payment refers to a missing loan.",
+					path: ["accounts", index, "expenses"],
+				});
+			}
+
 			const goalIds = new Set(account.goals.map((goal) => goal.id));
 			if (
 				account.savings_contributions.some(

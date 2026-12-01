@@ -1,18 +1,13 @@
 import { useSession } from "@better-auth-ui/react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { AccountPicker } from "#/components/accounts/account-picker";
 import { ErrorAlert } from "#/components/common/error-alert";
 import { LoanFormSheet } from "#/components/loans/loan-form-sheet";
 import { LoansList } from "#/components/loans/loans-list";
-import { HeaderActions } from "#/components/navigation/header-actions";
-import { Button } from "#/components/ui/button";
 import { Card, CardContent } from "#/components/ui/card";
-import { canWrite } from "#/database/accounts/roles";
 import type { LoanRow } from "#/database/loans/queries.loans";
-import { useMyAccounts } from "#/hooks/accounts/use-my-accounts";
+import { useActiveAccount } from "#/hooks/accounts/use-active-account";
 import { useLoans, useRemoveLoan } from "#/hooks/loans/use-loans";
 import { authClient } from "#/lib/auth/client";
 
@@ -31,12 +26,8 @@ function LoansPage() {
 		}
 	}, [signedOut, navigate]);
 
-	const accounts = useMyAccounts();
-	const [selectedId, setSelectedId] = useState<string>();
-	const [adding, setAdding] = useState(false);
+	const { accounts, account } = useActiveAccount();
 	const [editing, setEditing] = useState<LoanRow>();
-	const account =
-		accounts.data?.find((item) => item.id === selectedId) ?? accounts.data?.[0];
 	const loans = useLoans(account?.id);
 	const removeLoan = useRemoveLoan(account?.id ?? "");
 
@@ -59,33 +50,12 @@ function LoansPage() {
 
 	return (
 		<div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 md:p-8">
-			<div className="flex flex-wrap items-center justify-between gap-4">
+			<div>
 				<h1 className="text-3xl font-bold">Loans &amp; Debt</h1>
-				{accounts.data && accounts.data.length > 1 && account && (
-					<AccountPicker
-						accounts={accounts.data}
-						value={account.id}
-						onChange={setSelectedId}
-					/>
-				)}
+				<p className="text-sm text-muted-foreground">
+					Up to 3 active loans per account.
+				</p>
 			</div>
-
-			{account && canWrite(account.role) && (
-				<HeaderActions>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => setAdding(true)}
-						disabled={(loans.data?.length ?? 0) >= 3}
-					>
-						<Plus />
-						Add loan
-					</Button>
-					<p className="text-sm text-muted-foreground">
-						Up to 3 active loans per account.
-					</p>
-				</HeaderActions>
-			)}
 
 			{accounts.isError ? (
 				<ErrorAlert
@@ -112,19 +82,12 @@ function LoansPage() {
 			) : null}
 
 			{account && (
-				<>
-					<LoanFormSheet
-						account={account}
-						open={adding}
-						onClose={() => setAdding(false)}
-					/>
-					<LoanFormSheet
-						account={account}
-						open={editing !== undefined}
-						loan={editing}
-						onClose={() => setEditing(undefined)}
-					/>
-				</>
+				<LoanFormSheet
+					account={account}
+					open={editing !== undefined}
+					loan={editing}
+					onClose={() => setEditing(undefined)}
+				/>
 			)}
 		</div>
 	);

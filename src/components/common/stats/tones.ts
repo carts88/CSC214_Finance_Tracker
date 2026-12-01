@@ -1,6 +1,6 @@
 /**
- * Colour accents shared by stats and money-in/money-out controls.
- * - `text`: colours a value or icon.
+ * color accents shared by stats and money-in/money-out controls.
+ * - `text`: colors a value or icon.
  * - `hover`: a faint tinted hover background for buttons.
  */
 export const TONES = {

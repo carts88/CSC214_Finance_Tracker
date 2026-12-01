@@ -17,6 +17,7 @@ import {
 	useSidebar,
 } from "#/components/ui/sidebar";
 import { authClient } from "#/lib/auth/client";
+import { AccountSwitcher } from "./account-switcher";
 import { NAV_ITEMS } from "./navigation-config";
 
 /**
@@ -48,6 +49,7 @@ export function AppSidebar() {
 						</SidebarMenuButton>
 					</SidebarMenuItem>
 				</SidebarMenu>
+				{data && <AccountSwitcher />}
 			</SidebarHeader>
 
 			<SidebarContent>
