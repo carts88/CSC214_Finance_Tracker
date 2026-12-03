@@ -1,5 +1,5 @@
 {
-  "name": "finance-tracker",
+  "name": "csc214-finance-tracker",
   "compatibility_date": "2026-11-30",
   "compatibility_flags": ["nodejs_compat"],
   "main": "@tanstack/react-start/server-entry"
