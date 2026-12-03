@@ -73,6 +73,7 @@ export function Reports({ account }: IReports) {
 		periodCount,
 		projectionCount,
 	);
+	
 	const {
 		format: money,
 		formatCompact: moneyCompact,

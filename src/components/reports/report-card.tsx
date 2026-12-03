@@ -52,6 +52,7 @@ export function ReportCard({
 	const cardRef = useRef<HTMLDivElement>(null);
 	const [saving, setSaving] = useState(false);
 
+
 	async function saveImage() {
 		if (!cardRef.current) return;
 		setSaving(true);
