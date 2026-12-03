@@ -8,7 +8,8 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "generate-routes": "vite build",
-    "build": "vite build && vite preview --host 127.0.0.1",
+    "build": "vite build",
+    "deploy": "vite build && wrangler deploy",
     "preview": "vite preview",
     "db:init": "node --env-file=.env.local db/run-sql.mjs db/init.sql",
     "format": "biome format",
